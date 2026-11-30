@@ -2,13 +2,14 @@
 # 模板初始化脚本：项目名/显示名全局替换 + 可选占位值替换 + 后端端口同步。
 # 用法：bash init.sh（在项目根目录执行一次；重复执行前请先确认 git 状态可回滚）
 #
-# 做四件事：
+# 做五件事：
 #   1. 把全仓的 wxapp_c_template 标识（package.json name / manifest name / 本地存储前缀 /
 #      README / .claude 文档 / 目录名）替换成新项目名；
 #   2. 把显示名 `C 端小程序模板` 替换成新项目对外名称（H5 标题 / pages.json / manifest / 首页）；
 #   3. 询问并替换 REPLACE_WX_APPID / REPLACE_API_BASE_URL / REPLACE_OSS_BASE_URL /
 #      REPLACE_SERVICE_TEL / REPLACE_UPLOAD_ENDPOINT（回车跳过则保留占位，之后手动 grep 'REPLACE_' 补齐）；
-#   4. 同步后端端口（.env.development / vite.config.js）并打印剩余待办。
+#   4. 同步后端端口（.env.development / vite.config.js）；
+#   5. WSL 下生成 Windows 版 WebStorm 运行配置（.idea/runConfigurations/*.xml，本机留存）；最后打印剩余待办。
 
 set -e
 
@@ -149,6 +150,68 @@ fi
 if [ -n "$upload_endpoint" ]; then
   sedi "s|REPLACE_UPLOAD_ENDPOINT|$(sed_escape "$upload_endpoint")|g" src/config/endpoints.js
 fi
+
+# 6. WSL 场景生成 Windows 版 WebStorm 运行配置。
+#    SCRIPT_PATH 必须是本机绝对 UNC 路径（每个克隆不同），所以不能进模板仓库，只能在初始化时生成；
+#    启动脚本本身放在版本库跟踪的 scripts/ide/，路径由脚本内 BASH_SOURCE 反推，换机器无需改。
+#    非 WSL 机器不生成：直接在项目根 npm run dev:* 即可，Windows 本地 IDE 的 npm 配置也用不了 UNC 项目。
+setup_idea_run_configs() {
+  if [ -z "${WSL_DISTRO_NAME:-}" ]; then
+    echo ""
+    echo "ℹ️ 未检测到 WSL（WSL_DISTRO_NAME 为空），跳过 WebStorm 运行配置生成。"
+    echo "   非 WSL 机器直接在项目根执行 npm run dev:* / verify:* 即可。"
+    return 0
+  fi
+  if ! command -v wslpath >/dev/null 2>&1; then
+    echo ""
+    echo "⚠️ 未找到 wslpath，跳过 WebStorm 运行配置生成；可手动参考 README「IDE 运行配置」创建。"
+    return 0
+  fi
+
+  local project_root unc_root distro config_dir pair name script
+  project_root="$(pwd -P)"
+  # wslpath -w：/home/... → \\wsl.localhost\<distro>\home\...
+  unc_root="$(wslpath -w "$project_root" | sed 's|/$||')"
+  distro="$WSL_DISTRO_NAME"
+  config_dir=".idea/runConfigurations"
+  mkdir -p "$config_dir"
+
+  # 配置名 | scripts/ide/ 下的脚本名
+  local pairs=(
+    "dev:mp-weixin|dev_mp_weixin.sh"
+    "dev:h5|dev_h5.sh"
+    "dev:prod:mp-weixin|dev_prod_mp_weixin.sh"
+    "dev:prod:h5|dev_prod_h5.sh"
+  )
+  for pair in "${pairs[@]}"; do
+    name="${pair%%|*}"
+    script="${pair##*|}"
+    cat > "$config_dir/${script%.sh}.xml" <<EOF
+<component name="ProjectRunConfigurationManager">
+  <configuration default="false" name="$name" type="ShConfigurationType" factoryName="Shell Script">
+    <option name="SCRIPT_TEXT" value="" />
+    <option name="INDEPENDENT_SCRIPT_PATH" value="true" />
+    <option name="SCRIPT_PATH" value="$unc_root\\scripts\\ide\\$script" />
+    <option name="SCRIPT_OPTIONS" value="" />
+    <option name="INDEPENDENT_SCRIPT_WORKING_DIRECTORY" value="true" />
+    <option name="SCRIPT_WORKING_DIRECTORY" value="C:/" />
+    <option name="INDEPENDENT_INTERPRETER_PATH" value="true" />
+    <option name="INTERPRETER_PATH" value="C:/Windows/System32/wsl.exe" />
+    <option name="INTERPRETER_OPTIONS" value="-d $distro -e bash" />
+    <option name="EXECUTE_IN_TERMINAL" value="false" />
+    <option name="EXECUTE_SCRIPT_FILE" value="true" />
+    <envs />
+    <method v="2" />
+  </configuration>
+</component>
+EOF
+  done
+
+  echo ""
+  echo "✅ 已生成 $config_dir（4 个 WebStorm 配置，执行 $unc_root\\scripts\\ide\\*.sh）"
+  echo "   .idea/ 已被 .gitignore 忽略，配置仅本机留存；重新克隆后重跑 init.sh 即可再生成。"
+}
+setup_idea_run_configs
 
 echo ""
 echo "============================================================"

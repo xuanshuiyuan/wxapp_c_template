@@ -34,7 +34,7 @@ npm run build:mp-weixin
 ```
 
 > ⚠️ `verify:*` 与 `build:*` 共用 `dist/build`，后跑者覆盖前跑者；真机联调不要用 `dist/build`。
-> ⚠️ **Windows**：npm 脚本已用 `cross-env`，但真机联调/`init.sh` 仍建议 WSL 或 Git Bash。
+> ⚠️ **Windows**：npm 脚本已用 `cross-env`；Windows 版 WebStorm 打开 WSL 项目时，用下文「运行指令 / IDE 运行配置」生成的配置，不要建 IDE 的 npm 运行配置。
 
 ### 首次接入 5 步
 
@@ -61,6 +61,67 @@ grep -rn 'REPLACE_' . --exclude-dir=node_modules --exclude-dir=dist --exclude-di
 
 > `npm run build:*` 前会跑 `scripts/check-env.mjs`：key / host 仍为空或含 `REPLACE_` 时**直接失败**，避免「能打包但签不出合法请求」。
 > 本地只验证编译可临时 `SKIP_ENV_CHECK=1 npm run build:mp-weixin`，不要用于发布。
+
+---
+
+## 运行指令 / IDE 运行配置
+
+### npm 命令
+
+| 命令 | 作用 | 产物 |
+|---|---|---|
+| `npm run dev:mp-weixin` | 微信小程序 watch 编译（development） | `dist/dev/mp-weixin` |
+| `npm run dev:h5` | H5 开发服务（development） | 内存（vite dev server），端口 5173 |
+| `npm run dev:prod:mp-weixin` | **production 环境变量** + 小程序 watch | `dist/dev/mp-weixin` |
+| `npm run dev:prod:h5` | **production 环境变量** + H5 开发服务 | 内存（vite dev server） |
+| `npm run verify:mp-weixin` / `verify:h5` | 一次性编译验证（development 模式） | `dist/build/<平台>` |
+| `npm run build:mp-weixin` / `build:h5` | 发布构建（production） | `dist/build/<平台>` |
+| `npm run check` | `check:refs` + `check:api` + `check:http` | — |
+| `npm run check:env` | 生产 key / host 校验（`build:*` 前置执行） | — |
+
+- `dev:prod:*` **不是构建**：仍是 watch / 热更新，只是加载 `.env.production`（以及本机 `.env.production.local` 的 `VITE_API_KEY`），用于在本机验证生产域名与签名配置。
+- `verify:*` 与 `build:*` 共用 `dist/build`，后跑者覆盖前跑者；真机联调只导入 `dist/dev/mp-weixin`，发布前最后一步必须跑 `build:*`。
+- Node >= 18；脚本已用 `cross-env`，Windows / WSL / macOS 通用。
+
+### Windows 版 WebStorm 打开 WSL 项目（推荐）
+
+Windows 版 WebStorm 用 `\\wsl.localhost\<distro>\...` 打开 WSL 里的项目时，**不要用 IDE 的 npm 运行配置**：它调用 Windows 的 `npm.cmd`，而 cmd 不支持 UNC 工作目录，会退回 `C:\` 后报 ENOENT。Shell Script 的「脚本内容」模式、cmd 包装、`EXECUTE_IN_TERMINAL` 也都不可用。可用方案是「脚本文件 + `wsl.exe`」：
+
+1. 在 WSL 内执行 `bash init.sh`，检测到 `WSL_DISTRO_NAME` 时会自动生成 4 个配置到 `.idea/runConfigurations/`（`.idea/` 已被 `.gitignore` 忽略，仅本机留存；重新克隆后重跑 `init.sh` 即可再生成）：
+
+   | 配置名 | 启动脚本 | npm 脚本 |
+   |---|---|---|
+   | `dev:mp-weixin` | `scripts/ide/dev_mp_weixin.sh` | `dev:mp-weixin` |
+   | `dev:h5` | `scripts/ide/dev_h5.sh` | `dev:h5` |
+   | `dev:prod:mp-weixin` | `scripts/ide/dev_prod_mp_weixin.sh` | `dev:prod:mp-weixin` |
+   | `dev:prod:h5` | `scripts/ide/dev_prod_h5.sh` | `dev:prod:h5` |
+
+2. 实际命令形如：
+
+   ```bash
+   C:\Windows\System32\wsl.exe -d Ubuntu -e bash /home/<user>/<repo>/scripts/ide/dev_prod_h5.sh
+   ```
+
+   手动创建配置时关键项如下（脚本路径必须是**本机绝对 UNC 路径**，IDE 会自动转成 Linux 路径再传给 `wsl.exe`）：
+
+   | 字段 | 值 |
+   |---|---|
+   | `SCRIPT_PATH` | `\\wsl.localhost\<distro>\<repo>\scripts\ide\<name>.sh` |
+   | `INTERPRETER_PATH` | `C:/Windows/System32/wsl.exe` |
+   | `INTERPRETER_OPTIONS` | `-d <distro> -e bash` |
+   | `SCRIPT_WORKING_DIRECTORY` | `C:/`（必须是 Windows 侧存在的路径，不能是 UNC） |
+   | `EXECUTE_SCRIPT_FILE` / `EXECUTE_IN_TERMINAL` | `true` / `false` |
+
+3. `scripts/ide/*.sh` 是版本库跟踪的通用脚本：用 `BASH_SOURCE` 反推项目根（`scripts/ide/` 上两级），并显式 `source ~/.nvm/nvm.sh`（非交互 bash 不加载 `.bashrc`/`.zshrc`，不 source 会找不到 nvm 的 node/npm；没有 nvm 则跳过）。换机器、换克隆目录都不用改脚本。
+4. 非 WSL 环境不生成配置，直接在项目根 `npm run dev:*`。
+5. **停止后 WSL 进程可能残留**（IDE 只杀了 `wsl.exe` 包装进程），按需清理：
+
+   ```bash
+   pkill -f 'uni -p'
+   pkill -f vite
+   ```
+
+   注意 `pkill` 会命中本机所有同类进程；同时开了多个项目时用 `pkill -f '<repo-path>'` 收窄。
 
 ---
 
@@ -141,6 +202,7 @@ src/
   utils/              纯函数（date / number / qs / text / oss / url）
   uni_modules/        uview-plus
 scripts/              check-env / check-refs / check-api / check-http
+  ide/                WebStorm(Windows) → wsl.exe 启动脚本（dev / dev:prod 双端）
 ```
 
 依赖只能向下：页面 → composables/api → services/store → config/utils。
