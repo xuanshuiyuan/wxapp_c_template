@@ -151,26 +151,26 @@ if [ -n "$upload_endpoint" ]; then
   sedi "s|REPLACE_UPLOAD_ENDPOINT|$(sed_escape "$upload_endpoint")|g" src/config/endpoints.js
 fi
 
-# 6. WSL 场景生成 Windows 版 WebStorm 运行配置。
-#    SCRIPT_PATH 必须是本机绝对 UNC 路径（每个克隆不同），所以不能进模板仓库，只能在初始化时生成；
-#    启动脚本本身放在版本库跟踪的 scripts/ide/，路径由脚本内 BASH_SOURCE 反推，换机器无需改。
-#    非 WSL 机器不生成：直接在项目根 npm run dev:* 即可，Windows 本地 IDE 的 npm 配置也用不了 UNC 项目。
-setup_idea_run_configs() {
+# 6. WSL 场景渲染 Windows 版 WebStorm 运行配置。
+#    SCRIPT_PATH 含机器相关绝对路径，所以 .idea/runConfigurations/ 虽随仓库分发（gitignore 白名单），
+#    仍需按当前环境重新渲染：内容一致则不动，避免无意义 git 脏状态。
+#    启动脚本是版本库跟踪的 scripts/ide/*.sh（唯一脚本源），换机器/换目录不用改。
+render_idea_run_configs() {
   if [ -z "${WSL_DISTRO_NAME:-}" ]; then
     echo ""
-    echo "ℹ️ 未检测到 WSL（WSL_DISTRO_NAME 为空），跳过 WebStorm 运行配置生成。"
+    echo "ℹ️ 未检测到 WSL（WSL_DISTRO_NAME 为空），跳过 WebStorm 运行配置渲染；"
     echo "   非 WSL 机器直接在项目根执行 npm run dev:* / verify:* 即可。"
     return 0
   fi
   if ! command -v wslpath >/dev/null 2>&1; then
     echo ""
-    echo "⚠️ 未找到 wslpath，跳过 WebStorm 运行配置生成；可手动参考 README「IDE 运行配置」创建。"
+    echo "⚠️ 未找到 wslpath，跳过 WebStorm 运行配置渲染；可手动参考 README「IDE 运行配置」。"
     return 0
   fi
 
-  local project_root unc_root distro config_dir pair name script
+  local project_root unc_root distro config_dir pair name script tmp changed=0
   project_root="$(pwd -P)"
-  # wslpath -w：/home/... → \\wsl.localhost\<distro>\home\...
+  # wslpath -w：/home/... → \\wsl.localhost\<distro>\home\...；/mnt/c/... → C:\...
   unc_root="$(wslpath -w "$project_root" | sed 's|/$||')"
   distro="$WSL_DISTRO_NAME"
   config_dir=".idea/runConfigurations"
@@ -186,7 +186,8 @@ setup_idea_run_configs() {
   for pair in "${pairs[@]}"; do
     name="${pair%%|*}"
     script="${pair##*|}"
-    cat > "$config_dir/${script%.sh}.xml" <<EOF
+    tmp="$(mktemp)"
+    cat > "$tmp" <<EOF
 <component name="ProjectRunConfigurationManager">
   <configuration default="false" name="$name" type="ShConfigurationType" factoryName="Shell Script">
     <option name="SCRIPT_TEXT" value="" />
@@ -194,10 +195,12 @@ setup_idea_run_configs() {
     <option name="SCRIPT_PATH" value="$unc_root\\scripts\\ide\\$script" />
     <option name="SCRIPT_OPTIONS" value="" />
     <option name="INDEPENDENT_SCRIPT_WORKING_DIRECTORY" value="true" />
+    <!-- 必须是 Windows 侧真实存在的目录：UNC 路径不能当工作目录 -->
     <option name="SCRIPT_WORKING_DIRECTORY" value="C:/" />
     <option name="INDEPENDENT_INTERPRETER_PATH" value="true" />
     <option name="INTERPRETER_PATH" value="C:/Windows/System32/wsl.exe" />
     <option name="INTERPRETER_OPTIONS" value="-d $distro -e bash" />
+    <!-- 终端 runner 会用本地 shell 启动 → 在 WSL 项目里必失败，故走「脚本文件」模式 -->
     <option name="EXECUTE_IN_TERMINAL" value="false" />
     <option name="EXECUTE_SCRIPT_FILE" value="true" />
     <envs />
@@ -205,13 +208,25 @@ setup_idea_run_configs() {
   </configuration>
 </component>
 EOF
+    if cmp -s "$tmp" "$config_dir/${script%.sh}.xml"; then
+      rm -f "$tmp"
+    else
+      mv "$tmp" "$config_dir/${script%.sh}.xml"
+      chmod 644 "$config_dir/${script%.sh}.xml"
+      changed=$((changed + 1))
+    fi
   done
 
-  echo ""
-  echo "✅ 已生成 $config_dir（4 个 WebStorm 配置，执行 $unc_root\\scripts\\ide\\*.sh）"
-  echo "   .idea/ 已被 .gitignore 忽略，配置仅本机留存；重新克隆后重跑 init.sh 即可再生成。"
+  if [ "$changed" -gt 0 ]; then
+    echo ""
+    # 用 printf 而非 echo：路径含反斜杠，zsh 的 echo 会吞掉 \U、\x 等转义
+    printf '%s\n' "✅ 已渲染 $config_dir（$changed 个 WebStorm 配置，执行 $unc_root\\scripts\\ide\\*.sh）"
+  else
+    echo ""
+    printf '%s\n' "WebStorm 运行配置已是当前环境（WSL: $distro），未改动"
+  fi
 }
-setup_idea_run_configs
+render_idea_run_configs
 
 echo ""
 echo "============================================================"

@@ -87,7 +87,7 @@ grep -rn 'REPLACE_' . --exclude-dir=node_modules --exclude-dir=dist --exclude-di
 
 Windows 版 WebStorm 用 `\\wsl.localhost\<distro>\...` 打开 WSL 里的项目时，**不要用 IDE 的 npm 运行配置**：它调用 Windows 的 `npm.cmd`，而 cmd 不支持 UNC 工作目录，会退回 `C:\` 后报 ENOENT。Shell Script 的「脚本内容」模式、cmd 包装、`EXECUTE_IN_TERMINAL` 也都不可用。可用方案是「脚本文件 + `wsl.exe`」：
 
-1. 在 WSL 内执行 `bash init.sh`，检测到 `WSL_DISTRO_NAME` 时会自动生成 4 个配置到 `.idea/runConfigurations/`（`.idea/` 已被 `.gitignore` 忽略，仅本机留存；重新克隆后重跑 `init.sh` 即可再生成）：
+1. 在 WSL 内执行 `bash init.sh`，检测到 `WSL_DISTRO_NAME` 时会按当前机器渲染 4 个配置到 `.idea/runConfigurations/`（该目录通过 `.gitignore` 白名单随仓库分发；`SCRIPT_PATH` 与机器相关，`init.sh` 内容不一致才覆盖）。生成后重开项目，运行配置下拉框直接出现 4 项：
 
    | 配置名 | 启动脚本 | npm 脚本 |
    |---|---|---|
@@ -112,7 +112,8 @@ Windows 版 WebStorm 用 `\\wsl.localhost\<distro>\...` 打开 WSL 里的项目�
    | `SCRIPT_WORKING_DIRECTORY` | `C:/`（必须是 Windows 侧存在的路径，不能是 UNC） |
    | `EXECUTE_SCRIPT_FILE` / `EXECUTE_IN_TERMINAL` | `true` / `false` |
 
-3. `scripts/ide/*.sh` 是版本库跟踪的通用脚本：用 `BASH_SOURCE` 反推项目根（`scripts/ide/` 上两级），并显式 `source ~/.nvm/nvm.sh`（非交互 bash 不加载 `.bashrc`/`.zshrc`，不 source 会找不到 nvm 的 node/npm；没有 nvm 则跳过）。换机器、换克隆目录都不用改脚本。
+3. `scripts/ide/*.sh` 是版本库跟踪的通用脚本（唯一脚本源，说明见 `scripts/ide/README.md`）：用 `BASH_SOURCE` 反推项目根（`scripts/ide/` 上两级），并显式 `source ${NVM_DIR:-$HOME/.nvm}/nvm.sh`（非交互 bash 不加载 `.bashrc`/`.zshrc`，不 source 会找不到 nvm 的 node/npm；没有 nvm 则跳过）。换机器、换克隆目录都不用改脚本。
+   `.idea/runConfigurations/` 随仓库分发，其余 `.idea/*`（workspace.xml / 缓存 / shelf）仍忽略。
 4. 非 WSL 环境不生成配置，直接在项目根 `npm run dev:*`。
 5. **停止后 WSL 进程可能残留**（IDE 只杀了 `wsl.exe` 包装进程），按需清理：
 
@@ -201,8 +202,9 @@ src/
   common/css/         theme.scss（唯一取值源）/ base.scss / ColorUI 原子类
   utils/              纯函数（date / number / qs / text / oss / url）
   uni_modules/        uview-plus
+.idea/runConfigurations/  WebStorm 运行配置（init.sh 按本机渲染，随仓库分发）
 scripts/              check-env / check-refs / check-api / check-http
-  ide/                WebStorm(Windows) → wsl.exe 启动脚本（dev / dev:prod 双端）
+  ide/                启动脚本 + README（唯一脚本源，dev / dev:prod 双端）
 ```
 
 依赖只能向下：页面 → composables/api → services/store → config/utils。
