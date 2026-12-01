@@ -108,6 +108,8 @@ function show(item) { alert({ title: item.name, content: JSON.stringify(item), c
 
 **页面里从此不出现** `v-if="loading"/v-else-if="empty"/...` 四件套 —— 优先级只在 `app-list-state` 内定义一次（props 与 `useList` 返回值一一对应，直传即可；真实用法参照 `pages/home/index.vue` 里的 `<app-list-state :first-loading :empty :error :loading :finished @retry>`）。
 
+首屏几条撑不满一屏、触底加载够不着时，给 `app-list-state` 传 `more` + `loaded/total`（`@more="loadMore"`），组件在有数据·未到底·未在加载时渲染「加载更多（n / total）▾」灰字行；**列表页不要手写加载更多行**。
+
 ## 下拉刷新的两档（决定 `pages.json` 要不要开 `enablePullDownRefresh`）
 
 `useList` 内部注册的是**页面级** `onPullDownRefresh` / `onReachBottom`，所以能不能用它自带的下拉/触底，取决于滚动容器是谁：

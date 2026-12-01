@@ -44,6 +44,15 @@
 				<app-list-state :has-items="true" :loading="true" />
 				<text class="showcase__label showcase__mt">已到底（finished）</text>
 				<app-list-state :has-items="true" :finished="true" />
+				<text class="showcase__label showcase__mt">显式加载更多（more + loaded/total，点击加载，满 12 转到底）</text>
+				<app-list-state
+					:has-items="true"
+					more
+					:loaded="demoMoreLoaded"
+					:total="12"
+					:finished="demoMoreLoaded >= 12"
+					@more="onDemoMore"
+				/>
 			</view>
 			<text class="showcase__note">
 				app-tabbar 只在 tab 页由 app-hud-page 的 current 渲染（本页是子页，不渲染）；
@@ -663,6 +672,15 @@ import { toast, withLoading } from '@/services/toast';
 import { getLayout } from '@/services/platform';
 
 const statusBarHeight = getLayout().statusBarHeight;
+
+// 显式加载更多演示：首屏撑不满一屏时点灰字行继续加载；
+// 真实页面用 useList 的 loading/finished 驱动，这里只演示 more-idle 档的视觉与事件
+const demoMoreLoaded = ref(4);
+
+function onDemoMore() {
+	demoMoreLoaded.value = Math.min(12, demoMoreLoaded.value + 4);
+	if (demoMoreLoaded.value >= 12) toast('已到底');
+}
 
 // ---------------- 分类 ----------------
 

@@ -351,8 +351,9 @@ function onScrollToLower(event) {
 
 /* tab 页专用：底部让出 app-tabbar（--tabbar-clearance + 24rpx 收尾 + 安全区） */
 .hud-page__body--tabbar {
-  padding-bottom: 192rpx;
-  padding-bottom: calc(var(--tabbar-clearance, 168rpx) + 24rpx + #{$safe-bottom});
+  /* 2 tab 版让位 = 134rpx 贴底 + 24rpx 收尾 = 158rpx；首个不含 env 的声明是小程序兼容回退 */
+  padding-bottom: 158rpx;
+  padding-bottom: calc(var(--tabbar-clearance, 134rpx) + 24rpx + #{$safe-bottom});
 }
 
 /* 原生 refresher 槽位放空，视觉指示器由 app-refresher 浮层负责 */
