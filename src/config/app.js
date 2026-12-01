@@ -22,6 +22,10 @@ export const source = '1010';
 // 客服电话：全项目唯一来源。上线前替换为真实号码（init.sh 也会提示）。
 export const SERVICE_TEL = 'REPLACE_SERVICE_TEL';
 
+// 品牌 Logo 单字：app-navbar 品牌档（brand=true）方块里显示的字，全项目唯一来源。
+// ⚠️ 复制模板开新项目时改这一处；init.sh 的显示名替换不覆盖单字 Logo。
+export const BRAND_LOGO_TEXT = 'C';
+
 // 全局转圈图：存 OSS 相对路径（拼接口径见 utils/oss.js）；留空则用纯 CSS 转圈。
 // 图片缺失 / 加载失败时组件自动回退本地占位图。
 export const LOADING_IMAGE = '';

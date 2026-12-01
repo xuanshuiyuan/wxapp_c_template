@@ -11,8 +11,17 @@ description: 在本项目新增页面、新界面、新业务模块页，或要�
 
 在本项目「加一个页面」= 动 4 个地方：`api/<domain>.js`（取数）→ `pages/**.vue`（渲染）→ `pages.json`（注册）→ 必要时 `config/dict.js`（枚举）。页面文件本身**照本文件下面的骨架现写**——没有可直接 `cp` 的模板页；骨架与当前 `useList` / `app-list-state` 签名逐字核对过，写法可参照现役页 `pages/home/index.vue`。
 
+## 组件优先（2026-12-01 用户定版，先于「现写页面」）
+
+- 做页面前先查 `src/components` 与 `.claude/project-meta/ui-kit.md`；有现成组件必须复用，没有才新建。
+- 同一结构在页面出现 ≥2 次、或带交互/状态 → 抽 UI Kit / App Shell；页面只留业务数据与一次性布局，禁止重复写同类 markup / CSS。
+- UI Kit 契约：零 `api/` `services/` `store/` `mock/` `composables/` `config/` 依赖、props/events/slots、样式集中一组 CSS 变量、无 `#ifdef`、不新增 uview 依赖；App Shell 有业务依赖时文件头标「项目级，不追求跨项目移植」。
+- 纯视觉 token 组合（`.card` / `.pill` / `.badge` 等）留 scaffold 类；一次性业务块不强行组件化。
+- 新组件同步登记 `.claude/project-meta/ui-kit.md` + `rule-ui-components`，并在 `packages/showcase` 有示例；改组件样式只改组件一处，不在页面覆盖。
+
 ## 流程（列表页，最常做的一种）
 
+0. **先查组件** —— 先看 `src/components` 与 `.claude/project-meta/ui-kit.md`：有现成 `app-*` 直接复用；没有且该结构会在页面重复 / 带交互状态 → 先抽组件（UI Kit 或 App Shell），再写页面；页面只做业务数据与一次性布局。
 1. **加接口方法** —— URL 先去 `config/endpoints.js` 登记常量（全项目唯一登记表，值不带 `/v2` 前缀与前导斜杠），再在 `api/<domain>.js` 加一个方法（写法与 options 语义见 `rule-api-request`）：
    ```js
    // config/endpoints.js
@@ -26,7 +35,7 @@ description: 在本项目新增页面、新界面、新业务模块页，或要�
    - `params()` → 你的筛选字段；
    - 列表项渲染字段 → 你的数据字段。
 4. **注册页面** —— `src/pages.json` 的 `pages` 数组加一项（`path` 写 `pages/<模块>/index`，业务 HUD 页同时写 `"navigationStyle": "custom"` ＋ `backgroundColor`）。**是否开 `"enablePullDownRefresh"` 取决于页壳走哪条下拉通道，见下面「下拉刷新的两档」——`src/pages.json` 里目前 0 处该配置。**
-5. **改主色/样式** —— 只动 `<style scoped>` 里该页独有的结构，通用的一律用原子类和 `.card/.list-item/.btn`（业务 HUD 页走 `.hud-page*` / `.hud-frame*` / `.hud-tile*`，见 `rule-style-css`）。
+5. **改主色/样式** —— 只动 `<style scoped>` 里该页独有的结构，通用的一律用原子类和 `.card/.list-item`（按钮统一 `app-button`；业务 HUD 页走 `.hud-page*` / `.hud-frame*` / `.hud-tile*`，见 `rule-style-css`）。
 6. **双端编译验证（每批必跑）** —— `npm run verify:mp-weixin && npm run verify:h5`（= `uni build --mode development`；`dev:*` 是 watch 开发、`build:*` 仅发布用，都不作验证入口）。
 
 ## 列表页骨架（照抄，不要自己重新发明状态分支）
@@ -60,13 +69,14 @@ description: 在本项目新增页面、新界面、新业务模块页，或要�
         </view>
       </view>
 
-      <!-- 骨架/空态/失败重试/加载更·到底 全在这一个组件里，useList 状态直传 -->
+      <!-- 骨架/空态/失败重试(有旧列表时一行重试)/加载更·到底 全在这一个组件里，useList 状态直传 -->
       <app-list-state :first-loading="firstLoading" :empty="isEmpty" :error="error"
-                      :loading="loading" :finished="finished" @retry="reload" />
+                      :has-items="hasItems" :loading="loading" :finished="finished" @retry="reload" />
     </view>
 
     <app-modal />
-    <app-loading /><!-- 每页各放一次：弹窗 / 请求 loading 靠它们渲染 -->
+    <app-toast />
+    <app-loading /><!-- 三个全局渲染器每页各放一次（tab 页由 app-hud-page 内挂） -->
   </view>
 </template>
 
@@ -82,7 +92,7 @@ const filter = ref('')
 // 零配置：useList 默认 pageSize=20、pageNumKey='page'、pageSizeKey='page_size'，
 // 与当前后端真分页契约（page / page_size，data.{list,total}）逐字吻合，不要再传 override。
 // 只有遇到个别接口字段不同时才传 pageNumKey/pageSizeKey 或自定义 pick（见 rule-api-request）。
-const { items, body, total, loading, firstLoading, finished, error, isEmpty, reload } =
+const { items, body, total, loading, firstLoading, finished, error, isEmpty, hasItems, reload } =
   useList(yourApi.list, {
     params: () => ({ type_id: filter.value || undefined })  // undefined 由 http 层丢掉
   })
@@ -107,8 +117,10 @@ function show(item) { alert({ title: item.name, content: JSON.stringify(item), c
 | **A 页面级滚动**（普通页，原生导航栏） | 不自绘顶栏、页面本身滚动 | `pages.json` 该页 `style` 开 `"enablePullDownRefresh": true`；`useList` 的 `onPullDownRefresh` → `refresh()`、`onReachBottom` → `loadMore()` **自动生效，页面零代码** |
 | **B `scroll-view` 容器**（现役 HUD 页） | 用页壳 `.hud-page*` + 自绘顶栏 `app-navbar`（`navigationStyle: "custom"`），内容在 `<scroll-view scroll-y>` 里滚 | **`useList` 的下拉通道与触底通道都不触发**（滚动发生在 `scroll-view` 内，页面级 `onPullDownRefresh/onReachBottom` 收不到事件），要自己接： |
 
+⚠️ **组件优先（2026-12-01）**：tab 页一律 `<app-hud-page :pull="pull" current="…">`——内部已挂 navbar / refresher / scroll-view / tabbar 并接好下面全部事件，**不要照下面手搓**；以下接线只用于理解原理或非 tab 的 HUD 子页特例。
+
 ```vue
-<!-- B 档：下拉指示器 = <app-refresher>（**自带浮层壳**：fixed 定位 / 渐隐 / 跟手位移，
+<!-- B 档原理示意：下拉指示器 = <app-refresher>（**自带浮层壳**：fixed 定位 / 渐隐 / 跟手位移，
      页面不再包一层 .xx__pull），三段态由 composables/usePullRefresh.js 驱动 -->
 <view class="hud-page" @touchstart="onTouchStart" @touchmove="onTouchMove">
   <app-navbar title="…" />
@@ -132,7 +144,7 @@ const {
   reload, refresh, loadMore
 } = useList(yourApi.list, { params: () => ({ type_id: filter.value || undefined }) })
 
-// 三段态：下拉刷新（向下箭头）→ 松开立即刷新（向上箭头）→ 正在刷新数据中…（黄环 + 最后刷新时刻）
+// 三段态：下拉刷新（向下箭头）→ 松开立即刷新（向上箭头）→ 正在刷新数据中…（主色环 + 最后刷新时刻）
 // `can` = 在飞判重（`useList.refresh()` 在 loading 时直接 return，不挡就是白转一圈指示器）
 const { pullState, refreshing, lastRefreshAt, offset, visible, threshold,
         onPulling, onRefresh, onPullEnd, onTouchStart, onTouchMove }
@@ -157,7 +169,9 @@ B 档四条不可省的口径（漏一条就出可见故障）：
 
 ## 表单页 / 详情页骨架（无模板可抄，照这个结构写）
 
-表单页现成参考：`packages/demo/create/index.vue`（自绘 label + input/textarea + 提交 + 结果态）。**简单表单**照下面 `u-form` 骨架；会弹键盘的多字段输入优先独立整屏页，**不要塞弹层**（判据见 `rule-ui-components`）：
+**tab 页统一用 `app-hud-page` 页壳**（`current` 传 tab key；`pull` 传 usePullRefresh 对象；`fixed` 插槽放常驻 composer/弹层），不要在新 tab 页里手写 navbar + scroll-view + tabbar；子页仍可用 `.hud-page--scroll`。
+
+表单页现成参考：`packages/demo/create/index.vue`（`.hud-page--scroll` + `app-input` + `useKeyboardOffset` + 提交 + 结果态）。**简单表单**优先用 `app-input`（input/textarea 二合一，事件转发；键盘高度由页面 `useKeyboardOffset()` 全局监听）；需要 `u-form` 校验的复杂表单照下面骨架，但整页必须可滚（不要套内部 scroll-view）。会弹键盘的多字段输入优先独立整屏页，**不要塞弹层**（判据见 `rule-ui-components`）；「行点击 → 全屏编辑」用 `app-field-editor` + `app-field-*`（示例见 `packages/showcase` 表单区）：
 
 ```vue
 <template>
@@ -171,11 +185,13 @@ B 档四条不可省的口径（漏一条就出可见故障）：
       </u-form>
     </view>
 
-    <!-- 底部主 CTA：footer-bar 已处理安全区，不要再手写 padding-bottom -->
-    <view class="footer-bar">
-      <view class="btn btn--primary btn--block btn--lg" hover-class="btn--hover" @click="submit">保存</view>
-    </view>
+    <!-- 底部主 CTA：app-footer-bar 已处理安全区，不要再手写 padding-bottom；
+         按钮统一 app-button（scaffold .btn* 已删除） -->
+    <app-footer-bar>
+      <app-button variant="primary" size="lg" block :loading="submitting" @tap="submit">保存</app-button>
+    </app-footer-bar>
     <app-modal />
+    <app-toast />
     <app-loading />
   </view>
 </template>
@@ -184,10 +200,9 @@ B 档四条不可省的口径（漏一条就出可见故障）：
 import { reactive, ref } from 'vue'
 import { onLoad } from '@dcloudio/uni-app'
 import { yourApi } from '@/api'
-import { toast, successToast } from '@/services/toast'
+import { successToast } from '@/services/toast'
 import { confirm } from '@/composables/useModal'   // 删除/离开二次确认时用
 import { route } from '@/services/route'
-import { userState } from '@/store'                // 只读，见 rule-auth-state
 
 const form = reactive({ name: '' })
 const formRef = ref(null)
@@ -209,10 +224,10 @@ async function submit() {
 
   submitting.value = true
   try {
-    // loading 交给 http 层托管，页面不碰 showLoading
-    await yourApi.save({ ...form, user_id: userState.user_id }, { loading: true })
-    successToast('保存成功')
-    await toast('已保存')                 // 要「提示后再返回」就 await
+    // loading 交给 http 层托管，页面不碰 showLoading；
+    // 身份由 token/userid 头认定（sign.js 注入），body 不传 user_id（rule-security：不信任前端身份）
+    await yourApi.save({ ...form }, { loading: true })
+    await successToast('保存成功')        // 要「提示后再返回」就 await（toast 返回 Promise）
     route.back()                          // 空栈时自动回落首页，不白屏
   } catch (e) {
     // 失败已被 http 层 toast 过，这里只兜需要页面自己处理的分支
@@ -228,12 +243,12 @@ async function submit() {
 
 ## 目录约定
 
-- 主包页面：`pages/<模块>/index.vue`（一屏一目录，如 `pages/home/index.vue`、`pages/login/index.vue`——模板 3 页全部这个形态，不要用扁平 `pages/<模块>/<page>.vue`）。
+- 主包页面：`pages/<模块>/index.vue`（一屏一目录，如 `pages/home/index.vue`、`pages/login/index.vue`——主包页全部这个形态，当前 3 页（home/mine/login）以 `src/pages` 为准，不要用扁平 `pages/<模块>/<page>.vue`）。
 - 分包页面：`packages/<模块>/<页>/index.vue`（与主包同为目录形态，`path` 写 `<页>/index`），在 `pages.json` 与 `pages` 同级加：
   ```json
   "subPackages": [{ "root": "packages/demo", "pages": [{ "path": "create/index", "style": { "navigationStyle": "custom", "navigationBarTitleText": "新建记录" } }] }]
   ```
-  现码已有 `packages/demo` 两页（create / webview）。
+  现码已有 `packages/demo` 两页（create / webview）与 `packages/showcase`（组件参考页）。
   分包规则：**分包可 import 主包，主包不能 import 分包，分包之间也不能互引**。首屏页/高频页（tabBar 页 + 登录页）留主包；跨包跳转一律走 `services/route.js` 的路径常量。
 - 页面独有的子组件：**就写在页面同级的 `components/` 下 + 页面显式 import**（不进 easycom 扫描域，这是 `rule-project-structure` 的口径与全仓现行实践）——通用（第二个页面也要用）才提升到根 `components/` 走 easycom。两种落盘形态现码都有，任选其一：
   - 目录式：`pages/<页>/components/<name>/<name>.vue`（目录名=文件名=标签名，与 easycom 同手感）；
@@ -246,7 +261,7 @@ async function submit() {
 - `useList` **必须在 `setup` 顶层调用**（内部注册 `onLoad/onReachBottom/onPullDownRefresh`），不能放条件分支或 `onLoad` 回调里。
 - 下拉/触底要先定档（见上面「下拉刷新的两档」）：**A 档**（页面级滚动）必须在 `pages.json` 该页 `style` 里开 `"enablePullDownRefresh": true`，否则 `useList` 注册的 `onPullDownRefresh` 永不触发；**B 档**（`.hud-page*` + `scroll-view`）开了也没用，得自己接 `@refresherrefresh="refresh"` / `@scrolltolower="loadMore"`。
 - ⚠️ `u-form` 三个坑（已核 `uni_modules/uview-plus/components/u-form/u-form.vue`）：`labelWidth` **单位是 px 不是 rpx**（默认 45）；`rules` 传空对象时 `validate()` 开发环境只打一条日志然后 `return undefined`，**校验被静默跳过**；`validate()` `reject(errors 数组)` 不是 `ApiError`，必须单独 `try/catch`。
-- **页内 `<input>` 的两条硬要求**（判据全文在 `rule-ui-components` 的硬性禁令清单）：① 会弹键盘的输入不进弹层——多字段表单走独立整屏页，**单字段独立页可页内输入、不要再二次跳**；② 页内 input 挂 `confirm-type="done"` + `@confirm="onConfirm"`（多行 textarea 除外，回车留给换行）。⚠️ `confirm-type` 仅 `type="text"` 生效、iOS 数字键盘无回车键——**自动 focus + `footer-bar` 固定底栏的组合必须真机验**，确认按钮不能被键盘压住。
+- **页内 `<input>` 的三条硬要求**（判据全文在 `rule-ui-components` 的硬性禁令清单）：① 会弹键盘的输入不进弹层——多字段表单走独立整屏页，**单字段独立页可页内输入、不要再二次跳**；② 页内 input 挂 `confirm-type="done"` + `@confirm="onConfirm"`（多行 textarea 除外，回车留给换行）。⚠️ `confirm-type` 仅 `type="text"` 生效、iOS 数字键盘无回车键——**自动 focus + `footer-bar` 固定底栏的组合必须真机验**，确认按钮不能被键盘压住；③ 表单页壳必须可滚（`.hud-page--scroll` / `.page`），输入框**不要放进 `.hud-page` 的内部 scroll-view**；简单输入优先 `app-input`（内置 `cursor-spacing`，只转发键盘事件），页面根节点绑 `useKeyboardOffset().style` 垫底部余量（键盘高度由页面全局监听，详见 `rule-multiplatform` 1.8）。下拉 / 日期 / 时间用 `app-form-picker` 直接挂表单行（内部原生 picker），不要为了选一个值再开全屏编辑层。
 - 写操作成功后刷新：`await` 接口再 `reload()`；后端回传字段不全，**不要做乐观更新**。
-- **`onShow` 里是否无条件重拉列表要按数据量权衡**：模板 demo 首页为了让「创建后返回立刻可见」故意每次 onShow 重拉（数据少）；列表大时改成子页 `mark` dirty、列表 `take` 一次，或单调修订号（见 `rule-performance`）。
+- **`onShow` 里是否无条件重拉列表要按数据量权衡**：小列表可以每次 onShow 重拉（「创建后返回立刻可见」）；列表大时改成子页 `mark` dirty、列表 `take` 一次，或单调修订号（见 `rule-performance`）。模板 home 现走下拉刷新、不在 onShow 无条件重拉。
 - 骨架的可信度级别：列表 / 表单骨架按当前源码签名逐字核对（`useList` 返回值 / `app-list-state` props / `u-form` 三坑），落地后由双端 `npm run verify:mp-weixin && npm run verify:h5` 把编译关，但**不等于真机跑通过**；首次落地先真机验一遍再当模板复用。四态渲染的现役实证是 `pages/home/index.vue` 里的 `<app-list-state>` 用法（数据走 `useList`）。

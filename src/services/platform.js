@@ -30,7 +30,9 @@ let layout = null;
  *   capsuleReserve: number,  // 自绘顶栏右侧要给微信胶囊让出的宽度（px），非微信端恒为 0
  *   tabBarOverlay: number,   // tabBar 页内覆盖高度（px）：H5/App 的 tabBar 是页内 fixed 浮层要自让位，MP 原生栏已排除恒 0
  *   safeBottom: number,      // 底部安全区，H5 恒为 0（用 CSS env(safe-area-inset-bottom)）
- *   isNotch: boolean
+ *   isNotch: boolean,
+ *   windowWidth: number,
+ *   platform: string
  * }}
  */
 export function getLayout() {
@@ -77,6 +79,22 @@ export function getLayout() {
 		platform: info.platform || ''
 	};
 	return layout;
+}
+
+/**
+ * 是否 iOS（进程内算一次）。
+ * 为什么需要 OS 维度：iOS 键盘只缩「视觉视口」、不缩「布局视口」，
+ * 贴底输入区 / 锁死视口壳必须由我们自己让位；Android 通常走 resize，
+ * 再叠一层手动让位就会双重上推。
+ * ⚠️ 必须叠加 !isH5：H5 在 iPhone 上 getDeviceInfo().platform 也是 'ios'，
+ * 但浏览器不需要、也不应该走小程序的手动键盘分支。
+ * 只在 services / composables 里消费，页面不写 #ifdef。
+ * @returns {boolean}
+ */
+let iosCache = null;
+export function isIOS() {
+	if (iosCache === null) iosCache = !isH5 && getLayout().platform === 'ios';
+	return iosCache;
 }
 
 // ---------------------------------------------------------------------------
@@ -307,6 +325,7 @@ export default {
 	isMP,
 	isH5,
 	isApp,
+	isIOS,
 	getLayout,
 	lockPageScroll,
 	unlockPageScroll,

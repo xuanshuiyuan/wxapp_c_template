@@ -35,7 +35,7 @@ export default {
 @import '@/common/css/main.css';
 @import '@/common/css/base.scss';
 
-/* 脚手架通用版式：.page .card .kv .btn .list-item ... */
+/* 脚手架通用版式：.page .card .kv .chip .pill .list-item .hud-* ...（按钮走 app-button） */
 @import '@/styles/scaffold.scss';
 
 .uni-row {

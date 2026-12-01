@@ -14,18 +14,18 @@
 			"style": {
 				"navigationStyle": "custom",
 				"navigationBarTitleText": "首页",
-				"backgroundColor": "#E9F4EF",
-				"backgroundColorTop": "#E9F4EF"
+				"backgroundColor": "#FFFFFF",
+				"backgroundColorTop": "#FFFFFF"
 			}
 		},
 		{
-			// 我的：登录态展示 + 退出登录（tabBar 第二页，演示 tabBar 机制）
+			// 我的：登录态展示 + 退出登录 + 组件演示入口（tabBar 第二页）
 			"path": "pages/mine/index",
 			"style": {
 				"navigationStyle": "custom",
 				"navigationBarTitleText": "我的",
-				"backgroundColor": "#E9F4EF",
-				"backgroundColorTop": "#E9F4EF"
+				"backgroundColor": "#FFFFFF",
+				"backgroundColorTop": "#FFFFFF"
 			}
 		},
 		{
@@ -34,8 +34,8 @@
 			"style": {
 				"navigationStyle": "custom",
 				"navigationBarTitleText": "登录",
-				"backgroundColor": "#E9F4EF",
-				"backgroundColorTop": "#E9F4EF"
+				"backgroundColor": "#FFFFFF",
+				"backgroundColorTop": "#FFFFFF"
 			}
 		}
 	],
@@ -49,16 +49,30 @@
 					"style": {
 						"navigationStyle": "custom",
 						"navigationBarTitleText": "新建记录",
-						"backgroundColor": "#E9F4EF",
-						"backgroundColorTop": "#E9F4EF"
+						"backgroundColor": "#FFFFFF",
+						"backgroundColorTop": "#FFFFFF"
 					}
 				},
 				{
-					// web-view 页用原生导航栏（web-view 需要占满内容区，不要再叠自绘顶栏）
 					"path": "webview/index",
 					"style": {
 						"navigationBarTitleText": "文档预览",
-						"backgroundColor": "#E9F4EF"
+						"backgroundColor": "#FFFFFF"
+					}
+				}
+			]
+		},
+		{
+			// 组件演示：UI Kit / App Shell 展示页（分包 packages/showcase）
+			"root": "packages/showcase",
+			"pages": [
+				{
+					"path": "index",
+					"style": {
+						"navigationStyle": "custom",
+						"navigationBarTitleText": "组件演示",
+						"backgroundColor": "#FFFFFF",
+						"backgroundColorTop": "#FFFFFF"
 					}
 				}
 			]
@@ -69,19 +83,29 @@
 		"pages/home/index": {
 			"network": "all",
 			"packages": ["packages/demo"]
+		},
+		// 我的页进组件演示前预下载
+		"pages/mine/index": {
+			"network": "all",
+			"packages": ["packages/showcase"]
 		}
 	},
 	"globalStyle": {
 		"navigationBarTextStyle": "black",
 		"navigationBarTitleText": "C 端小程序模板",
-		"navigationBarBackgroundColor": "#E9F4EF",
-		"backgroundColor": "#E9F4EF",
-		"backgroundColorTop": "#E9F4EF",
-		"backgroundColorBottom": "#E9F4EF"
+		"navigationBarBackgroundColor": "#FFFFFF",
+		"backgroundColor": "#FFFFFF",
+		"backgroundColorTop": "#FFFFFF",
+		"backgroundColorBottom": "#FFFFFF"
 	},
 	"tabBar": {
-		"color": "#95A7A1",
-		"selectedColor": "#12A276",
+		// tab 页仍按原生 tabBar 注册（uni.switchTab 依赖它保留页面栈）；
+		// 可见栏由页面内的 <app-tabbar /> 自绘：
+		//   · 微信：custom=true，原生栏不渲染，custom-tab-bar/ 只放空壳组件；
+		//   · H5 / App：uni 原生栏由 app-tabbar 在 onMounted 里 hideTabBar() 收掉。
+		"custom": true,
+		"color": "#93AFA4",
+		"selectedColor": "#0E9C6C",
 		"backgroundColor": "#FFFFFF",
 		"borderStyle": "white",
 		"list": [

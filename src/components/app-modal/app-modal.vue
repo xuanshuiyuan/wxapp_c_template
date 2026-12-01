@@ -1,4 +1,5 @@
 <!--
+  项目级组件（App Shell）：读 store/modal、配合 composables/useModal，不追求跨项目移植。
   全局弹窗容器：页面模板里放一次 <app-modal />，业务代码通过 composables/useModal 调起。
   这里只负责渲染与回收用户操作，不写任何业务判断。
   通用风格：卡片直角小圆角 / 主色按钮 / 紧凑内边距。
@@ -27,7 +28,7 @@
 				<!-- 图标 + 标题 -->
 				<view class="app-modal__head">
 					<view class="app-modal__icon">
-						<u-icon name="info-circle-fill" size="28" :color="theme.primary" />
+						<app-icon name="info-circle-fill" :size="28" :color="theme.primary" />
 					</view>
 					<text class="app-modal__title">{{ current.title }}</text>
 				</view>
@@ -37,7 +38,9 @@
 					<text class="app-modal__text">{{ current.content }}</text>
 				</scroll-view>
 
-				<!-- 操作按钮 -->
+				<!-- 操作按钮：76rpx 高是 2026-10-29 定版视觉，不在 app-button 的 sm/md/lg 档内；
+				     调用方挂宿主类改组件变量在 MP 端会被组件内部声明盖掉，故保留自绘。
+				     与 app-result-row 胶囊重复（min-6）同批，后续统一抽档再收进 app-button -->
 				<view class="app-modal__footer">
 					<view
 						v-if="current.showCancel && current.cancelText"
@@ -61,7 +64,7 @@
 
 			<!-- 关闭：卡片下方居中的半透明圆钮 -->
 			<view v-if="current.close" class="app-modal__close" @click="onClose">
-				<u-icon name="close" size="24" :color="theme.textInverse" />
+				<app-icon name="close" :size="24" :color="theme.textInverse" />
 			</view>
 		</view>
 	</view>
@@ -85,11 +88,29 @@ const onMask = () => {
 	if (current.value && current.value.close) onClose()
 }
 
-// 弹窗期间锁底层页面滚动
-const stopLockWatch = watch(current, visible => (visible ? lockPageScroll() : unlockPageScroll()))
+// 弹窗期间锁底层页面滚动。
+// ⚠️ 记账式锁（与 app-loading 同款）：只锁/解自己那一次（locked 标志），且挂载时对齐初始态。
+// 全局守卫弹窗可能跨页存续——新页的 app-modal 挂载时 current 已为真，watch 不挂 immediate
+// 就不会补锁；settle / 卸载时若不看 locked 直接 unlock，会投「幻影 unlock」把别人
+// （loading / 其它浮层）的引用计数减穿。
+let locked = false
+function syncScrollLock(showing) {
+	if (showing && !locked) {
+		locked = true
+		lockPageScroll()
+	} else if (!showing && locked) {
+		locked = false
+		unlockPageScroll()
+	}
+}
+const stopLockWatch = watch(current, syncScrollLock)
+syncScrollLock(current.value)
 onBeforeUnmount(() => {
 	stopLockWatch()
-	if (current.value) unlockPageScroll()
+	if (locked) {
+		locked = false
+		unlockPageScroll()
+	}
 })
 </script>
 
@@ -112,7 +133,7 @@ onBeforeUnmount(() => {
 	right: 0;
 	bottom: 0;
 	left: 0;
-	background-color: rgba($text-title, 0.55);
+	background-color: $bg-mask;
 	animation: am-fade 0.2s ease-out;
 }
 
@@ -129,7 +150,7 @@ onBeforeUnmount(() => {
 	box-sizing: border-box;
 	padding: $card-padding;
 	padding-top: calc($card-padding + 2rpx);
-	border-radius: $rd-card; // 28rpx（2026-10-29 换肤）
+	border-radius: $rd-card; // 34rpx（R1 薄荷白）
 	background-color: $bg-card;
 	box-shadow: $shadow-float; // 浮层阴影
 	animation: am-pop 0.22s cubic-bezier(0.2, 0.9, 0.32, 1.14);
@@ -207,7 +228,7 @@ onBeforeUnmount(() => {
 .app-modal__btn {
 	flex: 1;
 	height: 76rpx;
-	border-radius: $rd-button; // 44rpx（2026-10-29 换肤：原 4rpx）
+	border-radius: $rd-button; // 20rpx（R1 薄荷白）
 	display: flex;
 	align-items: center;
 	justify-content: center;

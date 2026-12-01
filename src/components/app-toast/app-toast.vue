@@ -1,4 +1,5 @@
 <!--
+  项目级组件（App Shell）：读 store/toast、配合 services/toast，不追求跨项目移植。
   全局 toast 渲染器（easycom 自动注册，2026-10-29 换肤批新增）。
 
   为什么不用 uni.showToast：样式是系统定死的（黑底胶囊、固定字号、无圆角控制），
@@ -14,7 +15,7 @@
 <template>
 	<view v-if="toastState.visible" class="app-toast">
 		<view class="app-toast__box">
-			<u-icon v-if="iconName" class="app-toast__icon" :name="iconName" size="34" color="#FFFFFF" />
+			<app-icon v-if="iconName" class="app-toast__icon" :name="iconName" :size="34" :color="theme.textInverse" />
 			<text class="app-toast__text">{{ toastState.text }}</text>
 		</view>
 	</view>
@@ -22,6 +23,7 @@
 
 <script setup>
 import { computed, onMounted, onBeforeUnmount } from 'vue';
+import { theme } from '@/config/theme';
 import { toastState, addToastInstance, removeToastInstance } from '@/store/toast';
 
 // 图标沿用 uni.showToast 的取值，只把两个语义档映射成 uview 的实心图标
@@ -56,7 +58,7 @@ onBeforeUnmount(removeToastInstance);
 	align-items: center;
 	max-width: 520rpx;
 	padding: 28rpx 40rpx;
-	border-radius: 20rpx;
+	border-radius: $rd-button; // Toast A 定版 20rpx，复用按钮档
 	// 深墨底 + 轻投影：浅色页面上对比够，又不抢主色
 	background-color: rgba($text-title, 0.90);
 	box-shadow: $shadow-float;
@@ -70,7 +72,7 @@ onBeforeUnmount(removeToastInstance);
 .app-toast__text {
 	font-size: $fs-body;
 	line-height: 1.5;
-	color: #ffffff;
+	color: $text-inverse;
 	// 2026-10-29 用户定：**两端对齐**（整块仍由遮罩层居中）。
 	// 居中对齐时第二行居中缩进、左对齐时右缘参差，两端对齐后多行是一条齐边的段落；
 	// 单行时 justify 对最后一行不生效，观感与左对齐一致。text-align-last 显式写死，防端上差异。

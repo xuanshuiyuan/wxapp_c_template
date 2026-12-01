@@ -4,7 +4,7 @@
 //
 // 与 base.scss 的分工：
 //   base.scss  = 原子类（.c-muted .fz-sm .mt-24 …）
-//   scaffold   = 成块的版式（.page .card .btn .kv .chip .badge …）
+//   scaffold   = 成块的版式（.page .card .kv .chip .pill .badge .tip .state .more …）
 // 页面里优先用这里的类，只有微调才写 scoped 样式。
 // ---------------------------------------------------------------------------
 
@@ -28,7 +28,7 @@
 	position: relative;
 	margin: 0 (-$page-padding) $sp-5;
 	padding: $sp-8 $page-padding $sp-8;
-	background: $bg-hero; // 通用浅蓝→白色渐变
+	background: $bg-hero; // 通用浅薄荷→白色渐变（R1 薄荷白）
 }
 
 .hero__name {
@@ -60,7 +60,7 @@
 	margin: 0 $sp-2 $sp-1 0;
 	padding: 0 $sp-2;
 	border-radius: $rd-chip; // 4rpx（通用芯片圆角）
-	background-color: $bg-fill-chip; // #F7F8FC
+	background-color: $bg-fill-chip; // #F2F9F6
 	color: $text-main;
 	font-size: $fs-caption; // 23rpx
 	line-height: 1;
@@ -151,7 +151,7 @@
 /* ---------------- HUD 座舱页壳（薄荷白底 + 视口锁定滚动结构，tabBar 业务页共用） ----------------
    2026-10-29 换肤：原「冷蓝 + 墨纱三档渐深」换成「上浅下略深的薄荷白」，顶部主色氛围光：
    白色 HUD 舱卡与流光描边因此「浮」出页面；滚动走内部 scroll-view，根节点锁死视口高。
-   ⚠️ 导航栏 / tabBar / pages.json 的窗口底色必须同值（$nav-solid = #E9F4EF），
+   ⚠️ 导航栏 / tabBar / pages.json 的窗口底色必须同值（$nav-solid = #FFFFFF），
    否则下拉回弹会露出窗口纯色、与固定栏形成色差。 */
 .hud-page {
 	display: flex;
@@ -162,7 +162,20 @@
 		// 顶部主色氛围光**只铺很浅的一段**（26% 高、起点在框外）：A 稿里它只是「页顶一抹绿」，
 		// 铺到 40% 会把上半屏整体压绿，白卡浮不起来
 		radial-gradient(120% 26% at 50% -4%, rgba($color-primary, 0.14), transparent 62%),
-		linear-gradient(180deg, #F6FBF8 0%, $bg-fill-weak 60%, $bg-fill-weak 100%);
+		linear-gradient(180deg, $bg-page 0%, $bg-fill-weak 60%, $bg-fill-weak 100%);
+}
+
+/* ---------------- HUD 可滚页壳（表单页专用） ----------------
+   与 .hud-page 的唯一差别：**不锁视口**——保留同一套渐变底，但高度随内容增长、页面自身滚动。
+   为什么表单页必须用这个壳：键盘弹起时系统只会滚动「页面」露出输入框，不会替你滚
+   内部 scroll-view；输入框一旦落在锁死的 scroll-view 里，iOS 上就会出现
+   「整页被顶起 / 输入框只露一半」（内部 scroll-view 里的表单是 2026-11-30 真机反馈的复现源）。
+   底部再由 useKeyboardOffset 垫出 `--kb-height` 的可滚余量，最后一格才滚得到键盘上方。
+   用法：.hud-page.hud-page--scroll + app-navbar + .hud-page__body，不要再套内部 scroll-view。 */
+.hud-page--scroll {
+	height: auto;
+	min-height: 100vh;
+	overflow: visible;
 }
 
 /* ---------------- uview 弹层根节点不参与增长（全项目一处兜住） ----------------
@@ -196,6 +209,13 @@
    底部 = $sp-10 安全区 + tabBar 页内浮层让位（--tab-overlay 由页面内联写入，MP 端为 0） */
 .hud-page__body {
 	padding: $sp-3 $page-padding calc(#{$sp-10} + var(--tab-overlay, 0px));
+}
+
+/* 5 Tab 页专用：底部再让出 app-tabbar（112rpx 内容高 + 底部安全区）
+   + 原本的 $sp-10 收尾间距。两行写法缺一不可（纯 rpx 回退 + 叠安全区）。 */
+.hud-page__body--tabbar {
+	padding-bottom: 192rpx;
+	padding-bottom: calc(192rpx + #{$safe-bottom});
 }
 
 /* ---------------- HUD 瓦片（图标底盘：宫格 / 服务列表行共用） ----------------
@@ -275,7 +295,7 @@
 		top: 2rpx;
 		bottom: 2rpx;
 		width: 6rpx;
-		border-radius: 3rpx;
+		border-radius: $rd-pill;
 		// 2026-10-29：5rpx 纯黄竖条 → 6rpx 主色渐变圆角条
 		background: linear-gradient(180deg, $color-primary, $color-primary-dark);
 	}
@@ -306,82 +326,6 @@
 	flex: 1;
 	color: $text-main;
 	word-break: break-all;
-}
-
-/* ---------------- 按钮（通用风格） ---------------- */
-
-.btn {
-	height: 64rpx;
-	padding: 0 $sp-4;
-	margin: 0 $sp-2 $sp-2 0;
-	border-radius: $rd-card; // 8rpx
-	border: none;
-	display: inline-flex;
-	align-items: center;
-	justify-content: center;
-	font-size: $fs-body; // 25rpx
-	font-weight: $fw-medium;
-	color: $text-main;
-	background-color: $bg-hover;
-	font-family: inherit;
-	cursor: pointer;
-}
-
-.btn--hover {
-	opacity: 0.82;
-}
-
-.btn--primary {
-	// 2026-10-29：黄底墨字 → 主色渐变 + 白字；圆角统一走 $rd-button
-	background: linear-gradient(135deg, $color-primary 0%, $color-primary-dark 100%);
-	color: $text-on-yellow;
-	font-weight: $fw-semibold;
-	border-radius: $rd-button;
-}
-
-.btn--danger {
-	background-color: $color-danger;
-	color: $text-inverse;
-}
-
-.btn--ghost {
-	background-color: $bg-card;
-	border: 1rpx solid $border-color;
-	color: $text-sub;
-}
-
-.btn--soft {
-	background-color: $color-primary-light; // #FFF8E0
-	color: $color-primary-dark; // #F5BE1E 深黄
-	font-weight: $fw-medium;
-}
-
-// 行内小按钮
-.btn--sm {
-	height: 52rpx;
-	padding: 0 $sp-3;
-	margin: 0 $sp-2 $sp-2 0;
-	font-size: $fs-caption; // 23rpx
-	border-radius: $rd-tag; // 胶囊
-}
-
-// 大按钮
-.btn--lg {
-	height: 88rpx;
-	padding: 0 $sp-6;
-	font-size: $fs-cta; // 33rpx（17pt CTA 字号）
-	border-radius: $rd-button;
-}
-
-.btn--block {
-	width: 100%;
-	margin-right: 0;
-}
-
-.btn-row {
-	display: flex;
-	flex-wrap: wrap;
-	align-items: center;
 }
 
 /* ---------------- 列表项（通用风格） ---------------- */
@@ -420,7 +364,7 @@
 	font-size: $fs-body;
 	font-weight: $fw-semibold;
 	color: $color-accent; // 通用数值强调色
-	background-color: $bg-fill-weak; // #F0F4FD
+	background-color: $bg-fill-weak; // #F7FBF9
 }
 
 .avatar-letter--round {
@@ -441,12 +385,12 @@
 	line-height: 1;
 
 	&--on {
-		background-color: $bg-fill-weak; // #F0F4FD
+		background-color: $bg-fill-weak; // #F7FBF9
 		color: $color-danger; // 通用危险色（类似「在售」高亮）
 	}
 
 	&--off {
-		background-color: $bg-fill-chip; // #F7F8FC
+		background-color: $bg-fill-chip; // #F2F9F6
 		color: $text-sub;
 	}
 
@@ -511,6 +455,140 @@
 	border-color: $color-primary; // 主色发丝描边
 	color: $color-primary-dark;
 	font-weight: $fw-medium;
+}
+
+/* ---------------- 知识库顶部操作卡（上传资料 / 我的投稿 / 技术圈） ----------------
+   白底卡片 + 语义浅底图标，不使用主色实底。 */
+.kb-actions {
+	display: flex;
+}
+
+.kb-action + .kb-action {
+	margin-left: $sp-2;
+}
+
+.kb-action {
+	flex: 1;
+	min-width: 0;
+	padding: $sp-3 $sp-2;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	text-align: center;
+	border-radius: $rd-cat;
+	background-color: $bg-card;
+	box-shadow: $shadow-card, inset 0 0 0 1rpx $border-color;
+}
+
+.kb-action__icon {
+	width: 56rpx;
+	height: 56rpx;
+	margin-bottom: $sp-2;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	border-radius: $rd-chip;
+	background-color: $color-primary-light;
+	color: $color-primary-dark;
+}
+
+.kb-action__icon--blue {
+	background-color: $color-info-light;
+	color: $color-info-dark;
+}
+
+.kb-action__icon--amber {
+	background-color: $color-warning-light;
+	color: $color-warning-dark;
+}
+
+.kb-action__icon--green {
+	background-color: $color-success-light;
+	color: $color-success-dark;
+}
+
+.kb-action__icon--purple {
+	background-color: $color-purple-light;
+	color: $color-purple;
+}
+
+.kb-action__label {
+	font-size: $fs-caption;
+	font-weight: $fw-semibold;
+	color: $text-title;
+	line-height: 1.3;
+}
+
+.kb-action__desc {
+	margin-top: 4rpx;
+	font-size: $fs-micro;
+	color: $text-sub;
+	line-height: 1.3;
+}
+
+/* ---------------- 语义胶囊（匹配度 / 状态徽标 / 编号） ----------------
+   对应设计稿的 .pill：小面积浅底 + 深色字，只表达状态，不抢主卡层级。
+   ⚠️ 禁止用它承载正文；长文案请走 .tip / .card。 */
+.pill {
+	display: inline-flex;
+	align-items: center;
+	height: 34rpx;
+	padding: 0 14rpx;
+	margin-right: $sp-1;
+	border-radius: $rd-tag;
+	font-size: $fs-micro;
+	font-weight: $fw-medium;
+	line-height: 1;
+	white-space: nowrap;
+}
+
+.pill--ok {
+	background-color: $color-success-light;
+	color: $color-success-dark;
+}
+
+.pill--info {
+	background-color: $color-info-light;
+	color: $color-info-dark;
+}
+
+.pill--warn {
+	background-color: $color-warning-light;
+	color: $color-warning-text;
+}
+
+.pill--gray {
+	background-color: $bg-fill-chip;
+	color: $text-sub;
+}
+
+.pill--red {
+	background-color: $color-danger-light;
+	color: $color-danger-dark;
+}
+
+/* ---------------- 行内「文字 + ›」 ----------------
+   整组走 inline-flex 按行盒中心对齐；箭头统一用 app-chevron（光学校准在组件内），
+   页面里不要再直接写「文字 ›」。 */
+.arrow-link {
+	display: inline-flex;
+	align-items: center;
+}
+
+/* ---------------- 图标底盘 ----------------
+   仅检索兜底卡等仍在使用 .qic 基础版；宫格/入口卡已收敛到 app-entry-grid，
+   对应 .ui-grid/.qcard/.qic--* 已删除。 */
+.qic {
+	width: 64rpx;
+	height: 64rpx;
+	flex-shrink: 0;
+	margin-right: $sp-2;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	border-radius: $rd-tab;
+	background-color: $color-primary-light;
+	color: $color-primary-dark;
 }
 
 /* ---------------- 状态块（空态 / 失败 / 加载中） ---------------- */

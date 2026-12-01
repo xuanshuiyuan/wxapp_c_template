@@ -1,6 +1,9 @@
 // ===========================================================================
 // 项目设计 token —— 全项目唯一取值源
 //
+// ★ 当前基线：R1 薄荷白 Mint Clean（白底 + 薄荷绿，17px 圆角卡片、极轻阴影）
+//   视觉基准：docs/design/prototypes/index.html 的 #v1（V1 薄荷白）
+//   规范文档：docs/design/design-system/
 // ★ 换新项目：改本文件的值，再同步 config/theme.js 的 JS 镜像；下层自动跟随
 // ★ 栅格基数：4pt → 8rpx（所有间距/尺寸都是 8rpx 的倍数，除发丝线外）
 // ★ 只允许写 SCSS 变量，禁止写任何 CSS 规则
@@ -14,33 +17,50 @@
 // ============================
 
 // 主色三档：CTA / 进度条 / 标题竖条 / 选中芯片 / 活跃分页
-$color-primary: #1FBF8F;
-$color-primary-dark: #12A276; // 按下态 / 图标 accent / 次级强调
-$color-primary-light: #E6F8F1; // 主色浅底
+$color-primary: #12B981;
+$color-primary-dark: #0E8F68; // 按下态 / 图标 accent / 次级强调 / 选中文字
+$color-primary-deep: #0B4F3C; // 深底 / 深色文字 / 深色按钮底
+$color-primary-light: #EAFBF4; // 主色浅底
+$color-primary-mid: #A7F3D0; // 主色中浅（浅底上的次级色 / 装饰）
+$color-secondary: #34D399; // 次级绿（渐变高光 / 悬浮按钮）
+
+// Hero CTA 专用深绿渐变（mint-clean.md 7.3；比主色渐变更深，压得住浅薄荷底）
+$color-cta-start: #0F9A70;
+$color-cta-end: #0A5F47;
 
 // 数值强调（金额 / 大数字 / 预计日期）：与暖色告警区分
-$color-accent: #0E9B72;
-$color-accent-soft: #E8F7F2;
+$color-accent: #0E9C6C;
+$color-accent-soft: #E8FBF2;
 
-$color-tag-warm-bg: #FFF4E2; // 促销标签底
-$color-tag-warm-fg: #B26A05; // 促销标签文字
+$color-tag-warm-bg: #FFF5E4; // 促销标签底
+$color-tag-warm-fg: #B87508; // 促销标签文字
 
-$color-success: #16A34A;
+$color-success: #0E9C6C;
+$color-success-light: #E8FBF2;
+$color-success-dark: #0E9C6C;
 // 告警必须是暖橙，不能 alias $color-accent，否则「异常」会被染成安全的绿
-$color-warning: #F0A22E;
-$color-warning-text: #B26A05; // warning 徽标文字（浅底对比不足压深）
+$color-warning: #F59E0B;
+$color-warning-light: #FFF5E4;
+$color-warning-text: #B87508; // warning 徽标文字（浅底对比不足压深）
 $color-warning-text-soft: #C08A3E;
-$color-danger: #EF4444;
-$color-info: #8C9B95;
+$color-warning-dark: #B87508;
+$color-danger: #D9534F;
+$color-danger-light: #FDECEC;
+$color-danger-dark: #C0453E;
+$color-info: #3B82C4; // 信息蓝
+$color-info-light: #E8F7FF;
+$color-info-dark: #2F83B8;
+$color-purple: #6D5AC4; // 辅助紫（分类图标 / 标签）
+$color-purple-light: #F0EDFB;
 
 // ============================
 // 文字
 // ============================
-$text-title: #1B2A25; // ink-1：标题 / 正文 / Tab / 深色按钮底
+$text-title: #12362C; // ink-1：标题 / 正文 / Tab / 深色按钮底
 $text-main: #2C3A34; // ink-2：未选中芯片文字
-$text-sub: #5D716A; // ink-3：说明 / 单位 / 次要标签
-$text-muted: #95A7A1; // ink-4：水印 / 占位
-$text-disabled: #B9C6C1;
+$text-sub: #6B8A7F; // ink-3：说明 / 单位 / 次要标签
+$text-muted: #93AFA4; // ink-4：水印 / 占位 / 未选中
+$text-disabled: #C3D2CC;
 $text-inverse: #FFFFFF;
 $text-on-yellow: #FFFFFF; // 主色底上的文字（历史名）
 $text-on-yellow-2: rgba(255, 255, 255, 0.7); // 主色底副文字
@@ -48,28 +68,32 @@ $text-on-yellow-2: rgba(255, 255, 255, 0.7); // 主色底副文字
 // ============================
 // 背景与填充
 // ============================
-$bg-page: #FFFFFF;
-$bg-card: #FFFFFF;
-$bg-fill-weak: #F2F8F5; // 信息条 / 页面底 / 图标底盘
-$bg-fill-chip: #EFF9F5; // 未选中芯片 / 分区间隙带 / 骨架块
-$bg-fill-icon: #2F4A42; // 快捷入口圆形图标底盘
-$bg-fill-icon-soft: #E4F4EE;
-$bg-fill-inverse: #14261F;
-$bg-hero: linear-gradient(180deg, #D8F2E8 0%, #E4F7F0 8%, #EFFAF6 14%, #F8FDFB 22%, #FFFFFF 30%);
-$bg-hover: #F2F7F5;
+$bg-page: #F7FBF9; // 页面底
+$bg-card: #FFFFFF; // 卡片 / 导航底
+$bg-fill-weak: #F7FBF9; // 信息条 / 页面底 / 图标底盘
+$bg-fill-chip: #F2F9F6; // 未选中芯片 / 分区间隙带 / 骨架块
+$bg-fill-icon: #0B4F3C; // 快捷入口圆形图标底盘
+$bg-fill-icon-soft: #EAFBF4;
+$bg-fill-inverse: #0B4F3C;
+$bg-hero: linear-gradient(150deg, #F1FCF6 0%, #DFF9ED 46%, #C9F4E1 100%);
+$bg-hover: #F2F9F6;
 $bg-mask: rgba(0, 0, 0, 0.45);
+
+// 统计深绿带（知识库数据条）
+$bg-stat-band: linear-gradient(135deg, #0B4F3C, #0A6E51);
 
 // ★ 导航栏 / tabBar / pages.json 窗口底色的**唯一真源**（三处必须同值）
 // 导航栏背景必须是纯色：下拉回弹时露出的窗口区用 pages.json 的同值纯色
-$nav-solid: #E9F4EF;
+$nav-solid: #FFFFFF;
 
 // ============================
 // 描边
 // ============================
-$border-color: #E3EFE9;
-$border-color-2: #E3EFE9;
-$divider-color: #E2EBE7;
-$line-chip: #3F5B52;
+$border-color: #E4F1EB;
+$border-color-2: #E4F1EB;
+$divider-color: #EFF7F3;
+$line-chip: #D3F1E4;
+$border-hero: #D3F1E4; // Hero / 选中 Tab 的浅绿描边
 
 // ============================
 // 字号（rpx）
@@ -157,16 +181,20 @@ $safe-left: env(safe-area-inset-left);
 $safe-right: env(safe-area-inset-right);
 
 // ============================
-// 圆角
+// 圆角（设计稿 px × 2 = rpx）
 // ============================
-$rd-tile: 26rpx;
-$rd-tag: 999rpx;
-$rd-card: 28rpx;
-$rd-chip: 12rpx;
+$rd-tile: 30rpx; // 小卡（15px）
+$rd-tag: 999rpx; // 胶囊 / 标签
+$rd-card: 34rpx; // 卡片（17px）
+$rd-chip: 24rpx; // 搜索框 / 小输入框（12px）
 $rd-badge: 999rpx;
-$rd-lg: 32rpx;
+$rd-lg: 34rpx; // 大卡（与卡片同档）
 $rd-pill: 999rpx;
-$rd-button: 44rpx;
+$rd-button: 20rpx; // 按钮（10px）
+$rd-cat: 28rpx; // 分类卡（14px）
+$rd-tab: 18rpx; // 分段 Tab（9px）
+$rd-hero: 42rpx; // Hero（21px）
+$rd-search: 24rpx; // 搜索框（12px）
 
 // 旧名兼容
 $rd-sm: $rd-chip;
@@ -176,10 +204,11 @@ $rd-full: $rd-pill;
 // ============================
 // 阴影
 // ============================
-$shadow-card: 0 10rpx 26rpx rgba(21, 66, 53, 0.06);
-$shadow-bottom-bar: 0 -6rpx 20rpx rgba(21, 66, 53, 0.08);
-$shadow-float: 0 16rpx 40rpx rgba(21, 66, 53, 0.16);
-$glow-primary: 0 0 20rpx rgba(31, 191, 143, 0.14);
+$shadow-card: 0 4rpx 10rpx rgba(16, 60, 45, 0.035), 0 24rpx 52rpx -36rpx rgba(16, 60, 45, 0.22);
+$shadow-bottom-bar: 0 -6rpx 20rpx rgba(16, 60, 45, 0.06);
+$shadow-float: 0 32rpx 80rpx -36rpx rgba(16, 60, 45, 0.28);
+$shadow-tab: 0 4rpx 10rpx rgba(16, 60, 45, 0.035);
+$glow-primary: 0 0 40rpx rgba(18, 185, 129, 0.18);
 
 // ============================
 // 组件尺寸
@@ -194,8 +223,12 @@ $size-tab-underline-h: 6rpx;
 // ============================
 // z-index
 // ============================
+// 下拉刷新指示器：刻意低于导航栏，上半截滑进栏体时被纯色栏盖住（见 app-refresher）
+$z-refresher: 90;
 $z-nav: 100;
 $z-bottom-bar: 200;
+// 全屏字段编辑层：盖过底栏，低于弹层（popover）与全局弹窗（见 app-field-editor）
+$z-editor: 300;
 $z-popover: 500;
 // 浮层顺序：loading 只挡页面，不能盖住 modal 的按钮；toast 永远在最上
 $z-loading: 9000;

@@ -1,35 +1,35 @@
 <!--
   单选选项抽屉（跨分包共用，easycom 自动注册）。
 
-  形态：底部弹层，行卡 = 芯片灰底；选中 = 主色浅底 + 主色描边 + 右侧 ✓。
+  ⚠️ 依赖 uview 的 u-popup（未迁移），不属于严格零依赖 UI Kit；选项卡片已收敛到
+     app-option-list，本组件只保留抽屉壳 / 标题 / 空态，不再重复实现选项卡样式。
+
+  形态：底部弹层，选项 = 行卡；选中 = 主色浅底 + 主色描边 + 右侧 ✓。
   选项集由调用方给（`[{ value, label }]`）——业务枚举一律取契约 / config，不在组件里写字面量。
 
-  ⚠️ `current` 用严格相等比：编码为 0 / 空串这类 falsy 值也能正确高亮。
+  props：show/title/options/current/emptyText
+  events：update:show、pick(value)
 -->
 <template>
 	<u-popup :show="show" mode="bottom" :round="24" :safe-area-inset-bottom="true" @close="close">
-		<view class="os">
-			<view class="os__head">
-				<view class="os__blade"></view>
-				<text class="os__title">{{ title }}</text>
-				<u-icon name="close" size="16" :color="theme.textSub" @click="close" />
+		<view class="app-option-sheet">
+			<view class="app-option-sheet__head">
+				<view class="app-option-sheet__blade"></view>
+				<text class="app-option-sheet__title">{{ title }}</text>
+				<view class="app-option-sheet__close" @click="close">
+					<app-icon name="close" :size="16" color="var(--app-option-sheet-close-color)" />
+				</view>
 			</view>
 
-			<view
-				v-for="opt in options"
-				:key="String(opt.value)"
-				class="os__item"
-				:class="{ 'os__item--on': opt.value === current }"
-				hover-class="os__item--hover"
-				:hover-stay-time="120"
-				@click="pick(opt)"
-			>
-				<text class="os__label">{{ opt.label }}</text>
-				<text v-if="opt.value === current" class="os__tick">✓</text>
-			</view>
+			<app-option-list
+				v-if="options.length"
+				:options="options"
+				:model-value="current"
+				@change="pick"
+			/>
 
 			<!-- 选项暂缺（异步拉取中 / 后端没给）：给一行说明，不摆空弹层 -->
-			<view v-if="!options.length" class="os__empty">
+			<view v-else class="app-option-sheet__empty">
 				<text>{{ emptyText || '暂无可选项' }}</text>
 			</view>
 		</view>
@@ -37,8 +37,6 @@
 </template>
 
 <script setup>
-import { theme } from '@/config/theme';
-
 defineProps({
 	show: { type: Boolean, default: false },
 	title: { type: String, default: '' },
@@ -55,32 +53,44 @@ function close() {
 	emit('update:show', false);
 }
 
-function pick(opt) {
-	if (!opt) return;
-	emit('pick', opt.value);
+// app-option-list 单选 change 直接给新值（可能是 0 / 空串，不做 falsy 判断）
+function pick(value) {
+	emit('pick', value);
 }
 </script>
 
 <style lang="scss" scoped>
-.os {
+.app-option-sheet {
+	// ---- 可移植配置：换项目只改这一段 ----
+	--app-option-sheet-bg: #{$bg-card};
+	--app-option-sheet-close-color: #{$text-sub};
+	// ------------------------------------
 	padding: $sp-6 $sp-4 calc(#{$sp-6} + 24rpx);
-	background: $bg-card;
+	background: var(--app-option-sheet-bg);
 }
 
-.os__head {
+.app-option-sheet__head {
 	display: flex;
 	align-items: center;
 	margin-bottom: $sp-4;
 }
 
-.os__blade {
-	width: 8rpx;
+.app-option-sheet__close {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	color: var(--app-option-sheet-close-color);
+}
+
+.app-option-sheet__blade {
+	width: 6rpx;
 	height: 32rpx;
 	margin-right: 12rpx;
+	border-radius: $rd-pill;
 	background: linear-gradient(180deg, $color-primary, $color-primary-dark);
 }
 
-.os__title {
+.app-option-sheet__title {
 	flex: 1;
 	font-size: $fs-label;
 	font-weight: $fw-semibold;
@@ -88,45 +98,7 @@ function pick(opt) {
 	letter-spacing: 1rpx;
 }
 
-/* 行卡：芯片灰底 + 14rpx 斜切；选中 = 黄 .14 底 + 金 .65 描边 */
-.os__item {
-	display: flex;
-	align-items: center;
-	justify-content: space-between;
-	padding: $sp-4 $sp-3;
-	margin-bottom: $sp-3;
-	background: $bg-fill-chip;
-	border: 1rpx solid transparent;
-	border-radius: 20rpx; // 2026-10-29 换肤：14rpx 斜切 → 圆角
-}
-
-.os__item--on {
-	background: $color-primary-light;
-	border-color: $color-primary;
-}
-
-.os__item--hover {
-	opacity: 0.82;
-}
-
-.os__label {
-	font-size: $fs-body;
-	color: $text-title;
-}
-
-.os__item--on .os__label {
-	font-weight: $fw-semibold;
-}
-
-.os__tick {
-	flex-shrink: 0;
-	margin-left: $sp-2;
-	font-size: $fs-body;
-	font-weight: $fw-bold;
-	color: $color-tag-warm-fg;
-}
-
-.os__empty {
+.app-option-sheet__empty {
 	padding: $sp-6 0;
 	text-align: center;
 	font-size: $fs-body;

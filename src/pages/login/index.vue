@@ -6,11 +6,10 @@
      登录态存储、40005 静默重登、路由拦截这套骨架不需要改。
 -->
 <template>
-	<view class="login">
-		<app-navbar title="登录" />
-
+	<!-- 页壳走 app-hud-page 页面滚动模式：navbar + 全局反馈 + 键盘余量（--kb-height）都由壳接管 -->
+	<app-hud-page title="登录" page-scroll loading-mask>
 		<view class="login__body">
-			<view class="login__card hud-frame">
+			<view class="hud-frame">
 				<view class="login__panel hud-panel">
 					<text class="t-h2">{{ demoDisabled ? '未接入登录' : 'demo 登录' }}</text>
 					<text v-if="demoDisabled" class="t-desc login__desc">
@@ -22,22 +21,24 @@
 							输入任意正整数 user_id 即可签发登录态（模板后端 DevelopBypass 环境仍需签名头或 develop 头）。
 						</text>
 
-						<view class="login__field">
-							<text class="login__label">user_id</text>
-							<input
+						<app-field-block label="user_id" class="login__field">
+							<app-input
 								v-model="userIdInput"
-								class="login__input"
 								type="number"
 								placeholder="默认 1"
-								placeholder-class="login__ph"
-								confirm-type="done"
 								@confirm="onLogin"
 							/>
-						</view>
+						</app-field-block>
 
-						<view class="btn btn--primary btn--block login__cta" @click="onLogin">
+						<app-button
+							variant="primary"
+							block
+							:loading="submitting"
+							class="login__cta"
+							@tap="onLogin"
+						>
 							{{ submitting ? '登录中…' : '登录' }}
-						</view>
+						</app-button>
 
 						<text class="t-note login__foot">
 							真实项目替换为微信 code2session / 手机号验证码；本页只是模板联调用的 stub。
@@ -46,11 +47,7 @@
 				</view>
 			</view>
 		</view>
-
-		<app-modal />
-		<app-toast />
-		<app-loading :mask="true" />
-	</view>
+	</app-hud-page>
 </template>
 
 <script setup>
@@ -62,6 +59,7 @@ import { route, HOME_PAGE } from '@/services/route';
 import { toast } from '@/services/toast';
 import { isProd } from '@/config/env';
 
+// 键盘余量由 app-hud-page 的 page-scroll 模式接管（内部 spacer 写 --kb-height）
 const userIdInput = ref('1');
 const submitting = ref(false);
 // 生产环境 demo 登录被 session.doLogin 拒绝；UI 也不再展示输入框（fail-closed 双保险）
@@ -101,17 +99,11 @@ async function onLogin() {
 </script>
 
 <style lang="scss" scoped>
-.login {
-	display: flex;
-	flex-direction: column;
-	min-height: 100vh;
-	background:
-		radial-gradient(120% 26% at 50% -4%, rgba($color-primary, 0.14), transparent 62%),
-		linear-gradient(180deg, #F6FBF8 0%, $bg-fill-weak 60%, $bg-fill-weak 100%);
-}
+/* 背景渐变 / 键盘余量由 app-hud-page（page-scroll）接管；页面只留内容排布 */
 
+/* 壳 body 已给 sp-3 顶部内距，这里再补 sp-3 凑成原 sp-6 的开场 */
 .login__body {
-	padding: $sp-6 $page-padding $sp-10;
+	padding-top: $sp-3;
 }
 
 .login__panel {
@@ -125,29 +117,6 @@ async function onLogin() {
 
 .login__field {
 	margin-top: $sp-8;
-}
-
-.login__label {
-	display: block;
-	margin-bottom: $sp-2;
-	font-size: $fs-body;
-	font-weight: $fw-medium;
-	color: $text-sub;
-}
-
-.login__input {
-	height: 88rpx;
-	padding: 0 $sp-3;
-	border: 1rpx solid $border-color;
-	border-radius: $rd-chip;
-	background-color: $bg-card;
-	font-size: $fs-label;
-	color: $text-title;
-	box-sizing: border-box;
-}
-
-.login__ph {
-	color: $text-muted;
 }
 
 .login__cta {

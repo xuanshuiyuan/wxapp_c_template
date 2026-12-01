@@ -24,6 +24,10 @@ export const DEMO_CREATE_PAGE = '/packages/demo/create/index';
 /** 文档预览（web-view）：query `url`（后端 create 响应里的 doc_preview_url，已拼成绝对地址） */
 export const DEMO_WEBVIEW_PAGE = '/packages/demo/webview/index';
 
+// —— 组件演示（分包 packages/showcase）——
+/** 组件演示页：入口 = 我的页底部「组件演示」 */
+export const SHOWCASE_PAGE = '/packages/showcase/index';
+
 /** tabBar 页面路径；启用 tabBar 后需要同步维护，route.to 会据此自动切换 API */
 export const TAB_PAGES = [HOME_PAGE, MINE_PAGE];
 

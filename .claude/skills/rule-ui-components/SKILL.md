@@ -1,6 +1,6 @@
 ---
 name: rule-ui-components
-description: 在本项目写界面 UI、要选组件（按钮/输入/弹窗/列表/表格/上传/日期/轮播…）、要封装自定义公共组件、或发现 uview 组件不生效/easycom 报错时使用。规定先查 docs/uview-plus-components.md 速查表再造轮子、easycom 免 import 规则、color 类 prop 必须走 config/theme.js、项目自有 app-* 组件的真实 props，以及自定义组件的目录与命名约定。
+description: 在本项目写界面 UI、要选组件（按钮/输入/弹窗/列表/表格/上传/日期/轮播…）、要封装自定义公共组件、或发现 uview 组件不生效/easycom 报错时使用。规定先查 uview 组件速查（本机 docs/uview-plus-components.md 优先，没有则读 uni_modules 源码）再造轮子、easycom 免 import 规则、color 类 prop 必须走 config/theme.js、项目自有 app-* 组件的真实 props，以及自定义组件的目录与命名约定。
 ---
 
 # rule-ui-components
@@ -9,7 +9,15 @@ description: 在本项目写界面 UI、要选组件（按钮/输入/弹窗/列�
 
 > **路径口径**（2026-09-20 起工程为 uni-app CLI + `src/` 结构）：本文件内不带前缀的模块路径（`components/` `pages/` `packages/` `static/` `config/` `services/` `composables/` `styles/` `common/` `main.js` `pages.json` 等）**均相对 `src/`**（`@/` 别名 = `src/`）；`docs/`（`uview-plus-components.md`、`ARCHITECTURE.md`）与 `package.json` `.env*` 在**仓库根**，引用时不加 `src/` 前缀。
 
-**造任何 UI 之前，先翻 `docs/uview-plus-components.md`**（139 个内置组件按 6 类速查，从源码 JSDoc 生成，标了本项目已用哪些）。本项目的原则是：视觉控件一律用 uview-plus，自己的组件只做「状态编排 + 委托渲染」，不重复实现按钮/输入框/空态这类东西。
+**造任何 UI 之前，先查 `src/components` 与 `.claude/project-meta/ui-kit.md`**：项目自有 `app-*` 已覆盖的按钮 / 输入 / 弹层 / 列表 / 筛选 / 上传 / 日期等**必须复用**；未覆盖的再翻 uview 组件速查（本机若存在 `docs/uview-plus-components.md` 则优先，未生成时直接读 `src/uni_modules/uview-plus/components/<name>/<name>.vue` 的 props / JSDoc），仍没有才新建组件。
+
+## 组件优先（2026-12-01 用户定版）
+
+- 写界面前先查 `src/components` 与 `.claude/project-meta/ui-kit.md`；有现成组件必须复用，没有才新建。
+- 同一结构在页面出现 ≥2 次、或带交互/状态 → 抽 UI Kit / App Shell；页面只留业务数据与一次性布局，禁止重复写同类 markup / CSS。
+- UI Kit 契约：零 `api/` `services/` `store/` `mock/` `composables/` `config/` 依赖、props/events/slots、样式集中一组 CSS 变量、无 `#ifdef`、不新增 uview 依赖；App Shell 有业务依赖时文件头标「项目级，不追求跨项目移植」。
+- 纯视觉 token 组合（`.card` / `.pill` / `.badge` 等）留 scaffold 类；一次性业务块不强行组件化。
+- 新组件同步登记 `.claude/project-meta/ui-kit.md` + 本文件，并在 `packages/showcase` 有示例；改组件样式只改组件一处，不在页面覆盖。
 
 ## 用法约定
 
@@ -22,19 +30,19 @@ description: 在本项目写界面 UI、要选组件（按钮/输入/弹窗/列�
               "^u-([^-].*)": "@/uni_modules/uview-plus/components/u-$1/u-$1.vue" } }
 ```
 - `<u-xxx>` / `<up-xxx>` 直接写，**不需要 import**；`main.js` 里也不再 `app.component()`。
-- 项目自有组件同理自动注册（`components/<name>/<name>.vue` 目录名 = 标签名）：`<app-modal />` `<app-toast />` `<app-loading />` `<app-skeleton />` `<app-list-state />` `<app-navbar />` `<app-refresher />` `<app-cta />` `<app-form-row />` `<app-option-sheet />`。
+- 项目自有组件同理自动注册（`components/<name>/<name>.vue` 目录名 = 标签名）：`<app-modal />` `<app-toast />` `<app-loading />` `<app-skeleton />` `<app-list-state />` `<app-navbar />` `<app-tabbar />` `<app-refresher />` `<app-form-row />` `<app-form-picker />` `<app-option-sheet />` `<app-input />` `<app-slider />` `<app-switch />` `<app-seg-tabs />` `<app-icon />` `<app-chevron />` `<app-section />` `<app-button />` `<app-icon-button />` `<app-footer-bar />` `<app-search />` `<app-option-list />` `<app-filter-chips />` `<app-filter-sheet />` `<app-entry-grid />` `<app-result-row />` `<app-list-row />` `<app-field-editor />` `<app-field-text />` `<app-field-options />` `<app-field-datetime />` `<app-field-upload />` `<app-chat-composer />` `<app-chip-group />` `<app-field-block />` `<app-result-head />` `<app-hud-page />`。
 - `main.js` 只装插件：`app.use(uviewPlus)`（这是唯一必要的注册，个别全局方法如 `uni.$u` 依赖它）。
 
 ### 2) 场景 → 先考虑这些组件
 
 | 要做的东西 | 首选 |
 |---|---|
-| 按钮 | `.btn` 版式块（脚手架统一观感）或 `u-button`；行内小按钮 `.btn--sm`，主 CTA `.btn--lg btn--block` |
-| 文字/图标/图片 | `u-icon` / `u-image`（带加载失败兜底）/ `u-text` / `u-avatar` / `u-tag` / `u-badge` |
-| 输入 | `u-form` + `u-form-item` + `u-input` / `u-textarea`（自带字数校验） |
-| 选择 | `u-select`（本地数组）/ `u-picker`（多列）/ `u-datetime-picker` / `u-calendar` / `u-cascader` / `u-radio(+group)` / `u-checkbox(+group)` / `u-switch` / `u-subsection` / `u-slider` / `u-rate` / `u-number-box` |
+| 按钮 | **统一用 `<app-button>`**（`variant/size/block/loading/disabled/openType`）；行内小按钮 `size="sm"`，主 CTA `size="lg" block`。scaffold `.btn*` 已删除，不要再用 |
+| 文字/图标/图片 | 图标**统一 `<app-icon>`**（唯一适配层，不直接写 `u-icon`）；`u-image`（带加载失败兜底）/ `u-text` / `u-avatar` / `u-tag` / `u-badge` |
+| 输入 | **首选 `<app-input>`**（input/textarea 二合一）/ 编辑层 `<app-field-text>`；需要校验骨架的复杂表单才用 `u-form` + `u-form-item`（配 app-input 或 u-input） |
+| 选择 | **首选项目组件**：表单行 `<app-form-picker>`、选项卡 `<app-option-list>`、编辑层 `<app-field-options>` / `<app-field-datetime>`、开关 `<app-switch>`、滑块 `<app-slider>`、分段 `<app-seg-tabs>`；未覆盖的才用 uview：`u-calendar` / `u-cascader` / `u-rate` / `u-number-box` / `u-picker`（多列联动）等 |
 | 搜索 | `u-search` —— ⚠️ 先确认后端支持关键词字段（当前后端列表接口无 keyword 参，见 `rule-api-request` 实测契约） |
-| 弹层容器 | `u-popup`（上下左右中，内容自绘）/ `u-action-sheet` / `u-modal`（**确认框别用它，见下**） |
+| 弹层容器 | 单选抽屉 `<app-option-sheet>`、底部筛选 `<app-filter-sheet>`（原生 fixed，不用 u-popup）；确认框走 `useModal` + `<app-modal>`（**别用 u-modal**）；未覆盖的才 `u-popup` / `u-action-sheet` |
 | 提示反馈 | `u-toast` / `u-notify` / `u-alert` / `u-empty` / `u-no-network` / `u-overlay` / `u-tooltip` / `u-popover` |
 | 列表结构 | `u-cell` + `u-cell-group`（设置页那种一行一项）/ `u-collapse` / `u-swipe-action`（左滑删）/ `u-divider` / `u-gap` |
 | 长列表性能 | `u-list` / `u-virtual-list` / `u-refresh-virtual-list`（几千条必须用，不能一次渲染完） |
@@ -42,7 +50,7 @@ description: 在本项目写界面 UI、要选组件（按钮/输入/弹窗/列�
 | 数据展示 | `u-card` / `u-table`(`u-tr/u-th/u-td`) / `u-swiper` / `u-scroll-list` / `u-waterfall` / `u-album` / `u-tabs` / `u-navbar` / `u-tabbar` / `u-steps` / `u-index-list` / `u-dropdown` / `u-pagination` |
 | 进度/数值 | `u-line-progress` / `u-circle-progress` / `u-count-to` / `u-count-down` |
 | 富文本/特殊 | `u-parse`（HTML）/ `u-markdown` / `u-read-more` / `u-qrcode` / `u-barcode` / `u-poster` / `u-cropper` / `u-canvas` / `u-copy` |
-| 上传 | `u-upload`（配 `curl.upload`，见 `rule-api-request`） |
+| 上传 | **首选 `<app-field-upload>`**（选择/预览/删除/进度/重试，uploader 由页面注入、内部走 `curl.upload`，见 `rule-api-request`）；未覆盖形态才 `u-upload` |
 
 ### 3) 组件的颜色：只从 `config/theme.js` 拿
 
@@ -51,16 +59,17 @@ uview 的 `color` / `textColor` / `iconColor` / `activeColor` 这类 prop **只�
 ```js
 import { theme } from '@/config/theme';
 <u-icon name="info-circle-fill" :color="theme.primary" />
-<u-empty :icon-color="theme.iconPlaceholder" :text-color="theme.textMuted" />
+<u-empty :icon-color="theme.textMuted" :text-color="theme.textMuted" />
 ```
 
-`config/theme.js` 当前可用键（与 `theme.scss` 同值）：
+`config/theme.js` 当前可用键（与 `theme.scss` 同值，R1 薄荷白）：
 
-- 主色：`primary` `primaryDark` `primaryLight`
-- 语义色：`success` `warning` `danger` `info`
+- 主色：`primary` `primaryDark` `primaryDeep` `primaryLight` `primaryMid` `secondary`
+- 数值强调：`accent` `accentSoft`
+- 语义色：`success` `successLight` `successDark` `warning` `warningLight` `warningDark` `warningText` `warningTextSoft` `danger` `dangerLight` `dangerDark` `info` `infoLight` `infoDark` `purple` `purpleLight` `tagWarmBg` `tagWarmFg`
 - 文字：`textTitle` `textMain` `textSub` `textMuted` `textDisabled` `textInverse` `textOnYellow`
-- 背景/填充：`bgPage` `bgCard` `bgFillWeak` `bgFillChip` `bgFillIcon` `navSolid` `bgHover` `iconPlaceholder`
-- 描边：`border` `divider`
+- 背景/填充：`bgPage` `bgCard` `bgFillWeak` `bgFillChip` `bgFillIcon` `bgFillIconSoft` `bgFillInverse` `bgHero` `bgStatBand` `bgHover` `navSolid`
+- 描边：`border` `divider` `borderHero` `lineChip`
 
 **样式表里**（`<style scoped>`）反过来：用 SCSS 变量 `$color-primary`，**不要** import `theme.js` 去拼字符串。改主色时 `common/css/theme.scss`（真源）和 `config/theme.js`（镜像）**两处一起改**；`pages.json` 窗口色与 tabbar PNG 另需同步（见 README）。
 
@@ -70,37 +79,72 @@ import { theme } from '@/config/theme';
 
 全部为 `components/<name>/<name>.vue`，页面直接写标签、无需 import：
 
+**分类（2026-12 组件化定版）**
+- **UI Kit（可移植）**：`app-icon` `app-chevron` `app-section` `app-button` `app-icon-button` `app-footer-bar` `app-search` `app-option-list` `app-filter-chips` `app-filter-sheet` `app-entry-grid` `app-result-row` `app-list-row` `app-form-row` `app-form-picker` `app-input` `app-slider` `app-switch` `app-chat-composer` `app-field-editor` `app-field-text` `app-field-options` `app-field-datetime` `app-field-upload` `app-seg-tabs` `app-skeleton` `app-option-sheet` `app-chip-group` `app-field-block` `app-result-head`；零 `api/`、`services/`、`store/`、`config/` 依赖（登记例外见下）、props/slots/events、样式一组 CSS 变量。
+- **App Shell（项目级）**：`app-hud-page` `app-navbar` `app-tabbar` `app-modal` `app-toast` `app-loading` `app-refresher` `app-list-state`；依赖本项目的路由/登录/全局 store/页面壳约定，不追求跨项目移植。
+- **例外**：`app-icon` 是唯一直接依赖 uview `u-icon` 的适配层；`app-option-sheet` 仍依赖 `u-popup`（文件头已标注，待后续迁移）；`app-skeleton` 包装 `u-skeleton`；`app-slider` import `config/theme.js`（原生 slider 色 prop 只收字符串，零依赖拿不到 SCSS token，默认色取 JS 镜像、换肤自动跟色，2026-12-01 登记）；`app-list-state` 渲染委托 uview `u-empty` / `u-loadmore` / `u-loading-icon`（状态编排类，见「本文件独有的坑」）。
+
 | 组件 | 用途 | 关键 props / 事件 |
 |---|---|---|
 | `<app-modal />` | 全局弹窗渲染方，配合 `composables/useModal` | 每页挂一次；`close: true` 才允许点蒙层关闭 |
 | `<app-toast />` | 全局 toast 渲染方，配合 `services/toast` | 每页挂一次；未挂时自动降级 `uni.showToast` |
 | `<app-loading />` | 全屏 loading 渲染方 | `show`(默认 null=全局模式)、`text`、`image`、`mask`(默认 false) |
 | `<app-skeleton />` | 骨架屏（包装 u-skeleton） | `loading`、`type`(list/card/text)、`rows`、`count`、`animate` |
-| `<app-list-state />` | 列表四态编排：骨架→空→失败→加载更→到底 | 直传 useList 的 `firstLoading/empty/error/loading/finished`；`@retry` |
+| `<app-list-state />` | 列表状态编排：骨架→空→失败（有旧列表 `hasItems` 时只补一行重试）→加载更→到底 | 直传 useList 的 `firstLoading/empty/error/hasItems/loading/finished`；`@retry` |
 | `<app-navbar />` | 自绘顶栏（pages.json `navigationStyle: custom`） | `title`、`showBack`、`backFallback`；高度问 `platform.getLayout()` |
+| `<app-tabbar />` | 底部导航（App Shell，默认 2 tab：首页 / 我的） | `current`(home/mine)、`items`(默认 2 项，可覆盖)；由 `app-hud-page` 统一挂载 |
 | `<app-refresher />` | 下拉刷新指示器（三段态 + 自带浮层壳） | 配合 `usePullRefresh`：`show/state/lastAt/offset` |
-| `<app-cta />` | 主 CTA 按钮 | `text`、`syncText`、`loading`、`@tap` |
-| `<app-form-row />` | 表单行（左标签 + 右值/箭头） | `label/required/value/placeholder/arrow/unit/missing/divider`；prefix/suffix 具名插槽 |
+| `<app-icon />` | 图标适配层（UI Kit 唯一允许碰 uview 的组件） | `name/size/color/top/bold`；默认 `color="inherit"` |
+| `<app-chevron />` | 行内箭头（收敛三套 › 的光学校准） | `direction`(right/down)、`size`、`color`、`latin` |
+| `<app-section />` | 区块标题行（竖条 + 标题 + 右侧操作） | `title/aside/arrow/asideLatin`；`aside` 插槽；`@aside` |
+| `<app-button />` | 通用按钮（吸收原 app-cta） | `variant`(primary/ghost/soft/danger/default)、`size`(sm/md/lg)、`block/loading/disabled/openType`；`icon` 插槽；`@tap` |
+| `<app-icon-button />` | 圆形图标按钮 | `icon/iconSize/variant/size/disabled/openType`；`@tap` |
+| `<app-footer-bar />` | 底部操作栏（固定贴底 + 安全区） | `fixed`(默认 true)、`safeArea`(默认 true)；默认插槽 |
+| `<app-search />` | 搜索框（首页 readonly 入口 / 检索页 editable） | `v-model`、`readonly/placeholder/size/clearable/mic/confirmType/maxlength/disabled`；`@tap/@confirm/@clear/@mic/@focus/@blur` |
+| `<app-option-list />` | 选项卡片列表（单选/多选、1/2 列） | `options`(`[{value,label,desc?,disabled?}]`)、`v-model`、`multiple/columns/allowDeselect`；`@change` |
+| `<app-filter-chips />` | 已选筛选 chips + 添加条件 | `filters`(`[{key,typeLabel,label}]`)、`editable/addText`；`@remove(key)`、`@add` |
+| `<app-filter-sheet />` | 原生 fixed 底部筛选层（草案 + 重置/应用，不用 u-popup） | `v-model:show`、`groups`(`[{key,label,multiple,options}]`)、`model-value`、`title/subtitle/resetText/applyText/emptyText`；`@apply(value)`、`@reset` |
+| `<app-entry-grid />` | 入口宫格（首页/我的/AI 技能卡） | `items`(`[{key,label,desc,icon,color?,tone?}]`)、`columns`(1~4)、`variant`(row/tall)；`@pick(item)` |
+| `<app-result-row />` | 结果行 / 案例行 | `title/meta/linkText/status({text,tone})/divider/last`；`title/aside/meta/body/foot` 插槽；`@tap`、`@link` |
+| `<app-list-row />` | 菜单行（标题+描述+徽章+箭头） | `title/desc/badge/arrow/divider`；`prefix/suffix` 插槽；`@tap` |
+| `<app-form-row />` | 表单行（左标签 + 右值/箭头） | `label/required/value/placeholder/arrow/unit/missing/divider/hint/error/wrapValue`（`wrapValue` 按换行完整展示多行值）；prefix/suffix 具名插槽 |
+| `<app-form-picker />` | 表单行选择器（下拉/日期/时间，原生 picker 包 app-form-row） | `v-model`、`mode`(selector/date/time)、`options`(`[{value,label}]`)、`label/required/placeholder/divider/error/min/max/arrow`；`@change(value)` |
+| `<app-chip-group />` | 单选胶囊 chip 组（白底胶囊 + 主绿选中；AI 品牌 / 案例分类在用） | `v-model`、`items`(`[{value,label}]`)、`scrollable`(横滑轨道整宽出血)、`compact`(去芯片下边距，嵌上下文行)、`ghostText`(末尾虚线动作芯片)；`@change(value)`、`@ghost`；点已选项不重复 emit |
+| `<app-field-block />` | 竖排字段块（label 上 + 控件下；login / demo-create 在用） | `label/required`(红星仅视觉)；默认插槽=控件（通常 app-input）；块不带外边距，行距由页面给 |
+| `<app-result-head />` | 结果摘要行（数量 + 排序/筛选入口；案例 / 检索页在用） | `prefix/count/suffix/busyText`(非空替换左侧)、`actionPrefix/actionText/actionVariant`(link/chip)；`@action`；顶部间距用宿主 CSS 变量 `--rhead-margin-top` 覆写 |
+| `<app-slider />` | 滑块（原生 slider 包装，主色轨道 + 右侧数值；色默认值取 `config/theme.js`，登记例外） | `v-model`、`min/max/step/disabled/showValue/unit`、`activeColor/backgroundColor/blockColor/blockSize`；`@change/@changing` |
+| `<app-switch />` | 开关（自绘轨道 + 圆点） | `v-model`、`disabled`；`@change` |
+| `<app-input />` | 表单输入框（input/textarea 二合一，只转发键盘事件） | `v-model`、`variant`(default/plain/composer)、`multiline`、`type`、`password`、`maxlength`、`confirm-type`、`cursor-spacing`(默认 24)、`adjust-position`、`auto-height`；`@confirm/@focus/@blur/@keyboardheightchange`；键盘高度由页面 `useKeyboardOffset()` 全局监听，根节点绑其 `style` |
+| `<app-chat-composer />` | 贴底对话输入区（AI 诊断） | `v-model`、`placeholder/maxlength/disabled/loading/confirmType/showVoice/keyboardOpen/adjustPosition/bottomGap`；`voice/send/footer` 插槽；`@send(value)/@voice/@confirm/@focus/@blur/@keyboardheightchange` |
+| `<app-hud-page />` | HUD 页壳（App Shell，项目级） | `title/brand/subtitle/showBack/backFallback`、`current`(tab key)、`pull`(usePullRefresh 对象)、`scrollY/pageClass/rootStyle/bodyClass/bodyStyle/bodyTabbar`、`keyboardAvoid`(shrink 贴底输入区)、`pageScroll`(表单页：页面自身滚动 + 自动 spacer 键盘余量；此模式 pull/scrolltolower 不可用)、`loadingMask`(loading 压暗，表单提交页传 true)；默认插槽=body，`fixed` 插槽=固定内容；`@scrolltolower` |
+| `<app-field-editor />` | 全屏字段编辑层壳（主色竖条标题 + 控件 + 备注/规则 + md 按钮；保存放备注下方，避开微信胶囊） | `show/title/description/confirmText/cancelText/confirmLoading/save/autoFocus/value/topInset`；默认插槽作用域 `{ value, focusReady, shouldFocus }`，`description/footer` 插槽；`@cancel/@confirm/@save-error`；**无 save → 按钮「确认」；传 save → 按钮「保存」，内部 loading、成功后关闭**；`defineExpose({ handleBack })` 供页面 onBackPress |
+| `<app-field-text />` | 编辑层文本控件（plain 输入 + 字数 + 提示） | `v-model`、`multiline/maxlength/placeholder/autoHeight/focus/adjustPosition/hint` |
+| `<app-field-options />` | 编辑层选项控件（单选/多选/下拉式） | `v-model`、`options`(`[{value,label,desc?,disabled?}]`)、`multiple/columns/searchable/min/max` |
+| `<app-field-datetime />` | 编辑层日期/时间控件（原生 picker） | `v-model`、`mode`(date/time/datetime)、`format/min/max/placeholder` |
+| `<app-field-upload />` | 编辑层/表单上传控件（选择/预览/删除/进度/重试） | `v-model`、`maxCount/accept/maxSize/uploader/disabled/addText`；`@add/@remove/@preview/@retry/@error`；不内置自动上传，uploader 由页面传入 |
 | `<app-option-sheet />` | 单选选项底部抽屉 | `show/title/options/current`；`@pick`、`@update:show` |
+| `<app-seg-tabs />` | 分段 Tab（知识库「维修案例 / 培训课程」） | `items`(`[{label,value}]`)、`v-model`；`@change`；选中主绿底白字，**样式已收进组件 scoped**（scaffold `.seg-tabs*` 已删） |
 
 要点：
 
-- 三个全局渲染器（modal / toast / loading）**每个页面模板各挂一次**；缺 toast/loading 时服务层会降级原生，但不推荐。
+- **所有页面统一用 `app-hud-page`**：它内部挂 navbar / modal / toast / loading / 可选 refresher / scroll-view / tabbar；tab 页传 `current`，子页传 `show-back`，**含输入框的表单页传 `page-scroll`**（页面自身滚动 + 键盘余量，iOS 键盘只滚「页面」）。禁止再手拼 navbar + 全局渲染器。
+- 三个全局渲染器（modal / toast / loading）**每个页面模板各挂一次**；tab 页由 `app-hud-page` 统一挂，子页也统一用 `app-hud-page`；缺 toast/loading 时服务层会降级原生，但不推荐。
 - `app-list-state` 的状态优先级在组件内定义一次，页面不要自己写 v-if-v-else 状态链。
 - `app-navbar` 的栏背景必须与 `pages.json` 窗口底色同值（`$nav-solid`），否则下拉回弹露色差。
 - `app-refresher` 的状态由 `usePullRefresh` 给，页面不自己存进行态；浮层壳已内聚，不要再包 wrapper。
-- `app-cta` 是单根满宽盒：调用方宿主必须是块级 + width:100%，不要塞进 flex 居中容器。
+- `app-button` 根节点是原生 `<button>`（为 open-type 能力）；外距挂宿主 class，组件自带 `block` 控满宽。
+- UI Kit 组件的依赖/样式/可移植验收标准见 `.claude/project-meta/ui-kit.md`（新增组件照其中骨架写）。
 ## 本文件独有的坑
 
 - `u-section` 这个坑长什么样：uview-plus 的 `u-section` 目录下只有 `section.js`（props 定义）、**没有 `.vue`**，easycom 解析不到且**不报错**，表现为整块标签凭空消失。同类问题用「先放一个显眼组件试渲染」定位。
 - 属性/事件全量以官网为准：<https://uview-plus.jiangruyi.com/components/intro.html>；速查表只帮你选型，签名不清就读 `uni_modules/uview-plus/components/u-xxx/u-xxx.vue` 的 props（带 JSDoc）。
-- 项目自有 `app-*` 组件分两形态：状态编排类（modal / skeleton / list-state / loading）自己不画按钮、输入框、空态，可见态一律来自 store（`modalState` / `loadingState`）再由组件渲染或委托 uview；视觉自绘类（navbar / refresher / score-ring）只服务于 HUD 座舱语言，样式尺度跟 `rule-style-css` 尺度表，色值靠 `theme.scss` token。
+- 项目自有 `app-*` 组件分两形态：状态编排类（modal / skeleton / list-state / loading）自己不画按钮、输入框、空态，可见态一律来自 store（`modalState` / `loadingState`）再由组件渲染或委托 uview；视觉自绘类（navbar / refresher / seg-tabs）只服务于 HUD 座舱语言，样式尺度跟 `rule-style-css` 尺度表，色值靠 `theme.scss` token。
 - `app-skeleton` 的灰块色靠 `--up-skeleton-bg-color` / `--up-skeleton-shimmer-color` 映射 token（`u-skeleton` 内部读这两个变量），换色板时骨架自动跟色，不用改组件。
 
 ## 硬性禁令（MUST / MUST NOT）
 
 - **跨分包共用的组件必须放主包 `components/app-*`**：分包之间禁止互引；同一形态在 ≥2 个分包要用时就提升。
-- 写任何 UI 前先查 `docs/uview-plus-components.md`（存在时）；禁止重复实现 uview 已有的视觉控件。
+- 写任何 UI 前先查 uview 组件速查（`docs/uview-plus-components.md` 存在时优先，否则读 `uni_modules` 源码）；禁止重复实现 uview 已有的视觉控件。
 - 组件一律走 easycom（`u-*` / `up-*`、`components/<name>/<name>.vue`）；禁止手工 import 注册与 `app.component()`。
 - 组件的 `color` 类 prop 只收字符串 → 取 `config/theme.js`；样式表里用 SCSS 变量，禁止 import `theme.js` 拼字符串。
 - 禁止修改 `uni_modules/uview-plus` 源码；定制走 prop、插槽，或外层包一个 `app-*` 组件。
@@ -120,4 +164,5 @@ import { theme } from '@/config/theme';
   数字/金额档不能依赖键盘提交。多行 `textarea` 不挂（回车留给换行）。
 - **默认插槽是「默认内容」的 fallback——传了就顶掉**：附加件（芯片 / 徽章 / 单位）走 prop 或具名插槽。
 - 禁用 `u-section`（当前版本无 `.vue` 实现，easycom 解析不到，静默不渲染）。
-- 复用判据：同一段结构出现在两页 → 样式进 scaffold；只是逻辑重复 → 抽 `composables/`；真独立可复用才建组件。
+- **复用判据（2026-12-01 定版）**：同一段结构出现在两页 → **抽成 `app-*` 组件（UI Kit）**；只有纯视觉 token 组合才进 scaffold；只是逻辑重复 → 抽 `composables/`；一次性的业务块留在页面。禁止在第二个页面复制 CSS 或再抄一遍 markup。
+  - **执行口径：不用数出现次数，「想抄」这个动作就是触发点**。写第一处时无法预知会不会复用，按一次性块现写即可；写新页时若发现自己正要从既有页面搬 markup / CSS——这一刻就是「第 2 次出现」，先抽组件再在两页引用，不要把复制品带进第二个页面。跨页重复 markup / CSS 是 reviewer 收口的检查项。

@@ -6,6 +6,7 @@
 | 要查什么 | 去哪 |
 |---|---|
 | 某业务/某页面的行为与隐性口径 | `.claude/project-meta/modules/<模块>/business-logic.md` |
+| 组件清单 / props / UI Kit 验收口径 | `.claude/project-meta/ui-kit.md`（组件演示页：`packages/showcase`） |
 | 某版本的决策、被否方案、真机待验项 | `.claude/project-meta/versions/vN/` |
 | 硬性「必须 / 禁止」 | `.claude/skills/rule-*` 的「硬性禁令」小节（唯一权威，本文件不复述） |
 | 后端契约 | 后端仓 `.claude/project-meta/versions/vN/api-*.md`（模板后端：`go_project_template`） |
@@ -55,6 +56,14 @@ UI 走 uview-plus + 自有 `app-*` 组件，请求层与后端模板 `go_project
 
 - 依赖只能向下，禁止反向调用与同级循环依赖
 - 页面层禁止清单见 `rule-project-structure`（唯一一份）
+
+### 组件优先（2026-12 定版）
+
+- **做页面/模块前先查组件**：先看 `src/components` 与 `.claude/project-meta/ui-kit.md`，有现成 `app-*` 必须复用；没有才新建。
+- **能抽就抽**：同一结构在页面出现 ≥2 次、或带交互/状态，抽成 UI Kit（可移植）或 App Shell（项目级）；页面只做业务数据与一次性布局，禁止复制 markup / CSS 到第二个页面。
+- **UI Kit 契约**：零 `api/` `services/` `store/` `mock/` `composables/` `config/` 依赖（登记例外见 ui-kit.md）、props/events/slots、样式一组 CSS 变量、无 `#ifdef`、不新增 uview 依赖。
+- 纯视觉 token 组合（`.card` / `.pill` / `.badge` 等）留 scaffold 类；一次性业务块不强行组件化。
+- 新组件同步登记 `ui-kit.md` + `rule-ui-components`，并在 `packages/showcase` 加示例；改组件样式只改组件一处。
 
 ---
 
@@ -137,7 +146,7 @@ main.js App.vue pages.json manifest.json
 | 请求 | `api/demo.js`（login / list / create / remove + `pickDemoList`） |
 | 契约 | `config/endpoints.js` 的 `ENDPOINT_DEMO_*` |
 | 页面 | `pages/login`（输入 user_id → 登录）· `pages/home`（分页列表 / 删除 / 预览入口）· `pages/mine`（登录态 / 退出） |
-| 分包 | `packages/demo/create`（表单 → create）· `packages/demo/webview`（web-view 预览） |
+| 分包 | `packages/demo/create`（表单 → create）· `packages/demo/webview`（web-view 预览）· `packages/showcase`（全组件可交互演示） |
 | 状态 | `store/demo.js`（最近创建结果，列表接口不返回 doc_preview_url） |
 | 后端 | `go_project_template` 的 demo 模块（`enum_demo.go` / `web_service/demo.go`） |
 

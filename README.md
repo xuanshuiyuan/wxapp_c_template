@@ -170,7 +170,7 @@ make build env=local && make run env=local
 |---|---|
 | 请求链 / 登录态 / 40005 / 守卫 | ✅ 已内置 |
 | 页面骨架 / 列表四态 / 下拉刷新 | ✅ 已内置 |
-| 设计 token / 版式块 / 10 个通用组件 | ✅ 已内置 |
+| 设计 token / 版式块 / 38 个 `app-*` 组件（UI Kit + App Shell） | ✅ 已内置；组件演示页 `packages/showcase` |
 | demo 登录 stub | ⚠️ **仅非 production**；生产 `login()` 直接 fail-closed，必须替换 |
 | 微信 `wx.login → code2session` / 手机号绑定 | ❌ 需接入（改 `services/session.js` 的 `doLogin()`） |
 | 分享 `onShareAppMessage` / `onShareTimeline` | ❌ 需按页面接入（模板只留约定） |
@@ -186,8 +186,8 @@ make build env=local && make run env=local
 src/
   api/                接口层（一个业务域一个文件；只从 config/endpoints 取路径）
     demo.js           demo 示例域（列表 / 创建 / 删除）
-  components/         跨页通用组件（easycom 自动注册，只放 app-*）
-  composables/        复用逻辑（useList / useModal / usePullRefresh）
+  components/         跨页通用组件（easycom 自动注册，只放 app-*；38 个，见 .claude/project-meta/ui-kit.md）
+  composables/        复用逻辑（useList / useModal / usePullRefresh / useKeyboardOffset）
   config/             配置与常量（app / env / endpoints / dict / theme）
   pages/              主包页面（tabBar 页必须在主包）
     home/             demo 列表（全链路参考页）
@@ -195,6 +195,7 @@ src/
     mine/             我的 / 退出登录 / 客服电话
   packages/           分包
     demo/             新建表单 + web-view 文档预览
+    showcase/         全组件可交互演示页
   services/           请求 / 登录 / 路由 / 弹窗 / 多端能力
     http/             签名 → 传输 → HTTP 状态 → 业务码 → 错误归一
   store/              跨页响应式状态（零依赖 reactive，不上 Vuex/Pinia）
@@ -220,6 +221,7 @@ scripts/              check-env / check-refs / check-api / check-http
 | 我的 | `pages/mine/index` | `userState` 响应式视图 + 退出登录 + 客服电话 |
 | 新建 | `packages/demo/create/index` | 表单校验 → `POST /web/demo/create`（form）→ 展示 `doc_preview_url` |
 | 预览 | `packages/demo/webview/index` | 用 `<web-view>` 打开后端 webview 链接（仅 query access_token + 同源白名单） |
+| 组件演示 | `packages/showcase/index` | 38 个 `app-*` 组件的可交互示例（我的页底部入口） |
 
 替换真实登录：改 `services/session.js` 的 `doLogin(id)`（微信 code2session / 手机号验证码），
 存储、40005 重登、路由拦截这套骨架不需要动。**生产环境 demo 登录会直接拒绝，直到你完成替换。**
@@ -230,8 +232,9 @@ scripts/              check-env / check-refs / check-api / check-http
 
 - 唯一取值源：`src/common/css/theme.scss`；JS 镜像 `src/config/theme.js`（uview 组件的 color prop 只能传字符串）。
 - 换主色不止两个文件：`theme.scss` + `theme.js` + `pages.json` 窗口色（约 14 处）+ `src/static/tabbar/` PNG。
-- 版式块：`src/styles/scaffold.scss`（`.card` / `.btn` / `.list-item` / `.kv` / `.chip` / `.hud-page` 等），
-  页面优先复用，不要重复造轮子。
+- 版式块：`src/styles/scaffold.scss`（`.card` / `.list-item` / `.kv` / `.chip` / `.pill` / `.hud-page` / `.hud-frame` 等），
+  页面优先复用；按钮 / 分段 Tab / 表单控件统一走 `app-*` 组件，不要重复造轮子。
+- 组件清单与 props：`.claude/project-meta/ui-kit.md`；视觉语言与 token：`.claude/skills/rule-style-css`。
 
 ---
 
@@ -239,12 +242,12 @@ scripts/              check-env / check-refs / check-api / check-http
 
 - [ ] **替换 demo 登录**：`session.doLogin()` 改为微信 code2session / 手机号验证码；确认生产后端不开放 `/web/demo/login`。
 - [ ] **webview 白名单**：保持 `utils/url.js` 的同源校验；如文档域名不同，扩展白名单并写清。
-- [ ] **替换全部 `REPLACE_*`**：appid / API 域名 / OSS 域名 / 客服电话 / 上传路径。
+- [ ] **替换全部 `REPLACE_*`**：appid / API 域名 / OSS 域名 / 客服电话 / 上传路径；以及 `src/config/app.js` 的 `BRAND_LOGO_TEXT`（顶栏品牌单字）。
 - [ ] **配 `VITE_API_KEY`** 到 `.env.production.local`，确认 `npm run check:env` 通过。
 - [ ] **微信后台业务域名**：web-view 预览域名。
 - [ ] **真机联调**：`VITE_HOST_MP` 改 LAN IP/HTTPS 合法域名；确认 `dist/dev` 导入。
 - [ ] **替换 tabbar 图标 / loading 图**。
-- [ ] **H5 tab 页底部**：实测不被 tabBar 盖住（模板已写 `--tab-overlay`）。
+- [ ] **H5 tab 页底部**：实测不被 tabBar 盖住（可见栏由 `app-tabbar` 自绘，`app-hud-page` 统一让位）。
 - [ ] **发布前最后跑 `build:*`**：避免把 `dist/build` 里的 dev 包发上生产。
 
 ## 已知限制

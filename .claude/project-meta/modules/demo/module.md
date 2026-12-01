@@ -16,7 +16,7 @@
 | 配置层 | `src/config/dict.js` | `CODE_DEMO_NOT_EXIST=51001` / `CODE_DEMO_NAME_DUP=51002` |
 | 复用逻辑层 | `src/composables/useList.js` | 分页 / 下拉 / 触底 / 四态 |
 | 页面层 | `src/pages/login/index.vue` | 输入 user_id → `session.login` → 回首页 |
-| 页面层 | `src/pages/home/index.vue` | 列表 + 删除二次确认 + 预览入口（B 档页壳） |
+| 页面层 | `src/pages/home/index.vue` | 列表 + 删除二次确认 + 预览入口（`app-hud-page current="home"` 页壳） |
 | 页面层 | `src/pages/mine/index.vue` | userState 展示 + 退出登录 |
 | 页面层（分包） | `src/packages/demo/create/index.vue` | 表单 → create → 展示 doc_preview_url |
 | 页面层（分包） | `src/packages/demo/webview/index.vue` | `<web-view>` 打开后端预览链接 |

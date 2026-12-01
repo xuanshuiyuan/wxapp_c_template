@@ -170,30 +170,36 @@ UNC 地址在 WSL 里解析不到（反斜杠不是目录分隔符），Linux �
 
 ```css
 :root{
-  /* 与 src/common/css/theme.scss 同值 */
-  --primary:#1FBF8F; --primary-dark:#12A276; --primary-light:#E6F8F1;
-  --accent:#0E9B72;                       /* 数值强调（深绿） */
-  --success:#16A34A; --warning:#F0A22E; --danger:#EF4444;   /* warning 是暖橙，别写成 accent */
-  --text-title:#1B2A25; --text-main:#2C3A34; --text-sub:#5D716A; --text-muted:#95A7A1;
-  --border-color:#E3EFE9; --divider-color:#E2EBE7;
-  --bg-fill-weak:#F2F8F5; --bg-fill-chip:#EFF9F5; --bg-card:#FFFFFF; --nav-solid:#E9F4EF;
-  --rd-card:28px; --rd-tile:26px; --rd-button:44px;
-  --shadow-card:0 10px 26px rgba(21,66,53,.06); --glow-primary:0 0 20px rgba(31,191,143,.14);
+  /* 与 src/common/css/theme.scss 同值（R1 薄荷白，2026-11-30） */
+  --primary:#12B981; --primary-dark:#0E8F68; --primary-deep:#0B4F3C;
+  --primary-light:#EAFBF4; --primary-mid:#A7F3D0; --secondary:#34D399;
+  --accent:#0E9C6C;                       /* 数值强调（深绿） */
+  --success:#0E9C6C; --warning:#F59E0B; --danger:#D9534F; --info:#3B82C4;   /* warning 是暖橙，别写成 accent */
+  --text-title:#12362C; --text-main:#2C3A34; --text-sub:#6B8A7F; --text-muted:#93AFA4;
+  --border-color:#E4F1EB; --divider-color:#EFF7F3; --chip-border:#D3F1E4;
+  --bg-page:#F7FBF9; --bg-fill-weak:#F7FBF9; --bg-fill-chip:#F2F9F6; --bg-card:#FFFFFF; --nav-solid:#FFFFFF;
+  --hero:linear-gradient(150deg,#F1FCF6 0%,#DFF9ED 46%,#C9F4E1 100%);
+  --statband:linear-gradient(135deg,#0E8F68,#0A6E51);
+  --rd-card:34px; --rd-tile:30px; --rd-cat:28px; --rd-chip:24px;
+  --rd-tab:18px; --rd-hero:42px; --rd-button:20px;
+  --shadow-card:0 4px 10px rgba(16,60,45,.035),0 24px 52px -36px rgba(16,60,45,.22);
+  --shadow-float:0 32px 80px -36px rgba(16,60,45,.28);
+  --glow-primary:0 0 40px rgba(18,185,129,.18);
 }
-.phone{width:750px;border:1px solid #E3EFE9;border-radius:44px;overflow:hidden;
-  box-shadow:0 18px 48px rgba(21,66,53,.16);
-  background:radial-gradient(120% 26% at 50% -4%,rgba(31,191,143,.14),transparent 62%),
-             linear-gradient(180deg,#F6FBF8 0%,var(--bg-fill-weak) 60%);}
+.phone{width:750px;border:1px solid #E4F1EB;border-radius:88px;overflow:hidden;
+  box-shadow:0 18px 48px rgba(16,60,45,.16);
+  background:radial-gradient(120% 26% at 50% -4%,rgba(18,185,129,.14),transparent 62%),
+             linear-gradient(180deg,#F7FBF9 0%,var(--bg-fill-weak) 60%);}
 /* 舱卡：静态主色描边 + 白瓷面（流光只给主模块，加 .hud-frame--flow） */
 .hud-frame{padding:2px;border-radius:var(--rd-card);box-shadow:var(--shadow-card),var(--glow-primary);
-  background:linear-gradient(115deg,rgba(31,191,143,.50) 0%,rgba(31,191,143,.26) 30%,
-    rgba(27,42,37,.10) 52%,rgba(31,191,143,.26) 74%,rgba(31,191,143,.50) 100%);}
+  background:linear-gradient(115deg,rgba(18,185,129,.50) 0%,rgba(18,185,129,.26) 30%,
+    rgba(11,79,60,.10) 52%,rgba(18,185,129,.26) 74%,rgba(18,185,129,.50) 100%);}
 .hud-frame--flow{background-image:linear-gradient(115deg,
-  rgba(31,191,143,.30) 0%,rgba(31,191,143,1) 12%,rgba(31,191,143,.22) 26%,
-  rgba(27,42,37,.10) 50%,rgba(31,191,143,.22) 74%,rgba(31,191,143,1) 88%,rgba(31,191,143,.30) 100%);
+  rgba(18,185,129,.30) 0%,rgba(18,185,129,1) 12%,rgba(18,185,129,.22) 26%,
+  rgba(11,79,60,.10) 50%,rgba(18,185,129,.22) 74%,rgba(18,185,129,1) 88%,rgba(18,185,129,.30) 100%);
   background-size:200% 100%;animation:flow 4.5s linear infinite;}
 .hud-panel{padding:32px;border-radius:calc(var(--rd-card) - 2px);
-  background:radial-gradient(120% 85% at 8% -8%,rgba(31,191,143,.06),transparent 52%),#fff;}
+  background:radial-gradient(120% 85% at 8% -8%,rgba(18,185,129,.06),transparent 52%),#fff;}
 .hud-frame--band{border-radius:20px;box-shadow:none}  .hud-panel--band{border-radius:18px;}
 @keyframes flow{0%{background-position:0% 0}100%{background-position:100% 0}}
 ```

@@ -1,4 +1,5 @@
 <!--
+  项目级组件（App Shell）：直传 useList 状态、依赖 uview 空态，不追求跨项目移植。
   列表主体状态区（easycom 自动注册：<app-list-state /> 直接用，无需 import）。
 
   把 useList 的四个互斥状态收敛成一条链，页面里从此不用重复写
@@ -106,10 +107,11 @@ const props = defineProps({
 defineEmits(['retry'])
 
 // 状态优先级只在这一处定义：首屏 > 空 > 失败 > 分页加载 > 到底
+// 失败分两档：已有旧列表（hasItems）→ refresh-error，只补一行重试，不把整页换成错误态
 const status = computed(() => {
 	if (props.firstLoading) return props.skeletonType ? 'skeleton' : 'spinner'
 	if (props.empty) return 'empty'
-	if (props.error) return 'error'
+	if (props.error) return props.hasItems ? 'refresh-error' : 'error'
 	if (props.loading) return 'more-loading'
 	if (props.finished) return 'more-finished'
 	return 'none'

@@ -1,4 +1,5 @@
 <!--
+  项目级组件（App Shell）：读 store/loading、配合请求层引用计数，不追求跨项目移植。
   自定义 loading（easycom 自动注册：页面里放 <app-loading /> 即可，无需 import）。
   通用风格：纯 CSS 品牌色转圈（无网络依赖），也支持 OSS 动画图覆盖。
 

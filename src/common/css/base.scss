@@ -33,15 +33,31 @@ page {
 	font-size: $fs-base;
 	line-height: $lh-base;
 
-	// 让 uview-plus 组件（按钮、开关、选中态…）跟随项目主色
+	// 让 uview-plus 组件（按钮、开关、选中态…）跟随项目主色。
+	// R1 薄荷白：主色/语义色/文字/边框全部走 theme.scss token，不在 vendor 文件里改值。
 	--up-primary: #{$color-primary};
 	--up-primary-dark: #{$color-primary-dark};
+	--up-primary-disabled: #{$color-primary-mid};
 	--up-primary-light: #{$color-primary-light};
+	--up-warning: #{$color-warning};
+	--up-warning-dark: #{$color-warning-dark};
+	--up-warning-light: #{$color-warning-light};
+	--up-success: #{$color-success};
+	--up-success-dark: #{$color-success-dark};
+	--up-success-light: #{$color-success-light};
+	--up-error: #{$color-danger};
+	--up-error-dark: #{$color-danger-dark};
+	--up-error-light: #{$color-danger-light};
+	--up-info: #{$color-info};
+	--up-info-dark: #{$color-info-dark};
+	--up-info-light: #{$color-info-light};
 	--up-main-color: #{$text-main};
 	--up-content-color: #{$text-sub};
 	--up-tips-color: #{$text-muted};
+	--up-light-color: #{$text-disabled};
+	--up-disabled-color: #{$text-disabled};
 	--up-border-color: #{$border-color};
-	--up-bg-color: #{$bg-page};
+	--up-bg-color: #{$bg-card};
 }
 
 /* ---------------- 颜色 ---------------- */
